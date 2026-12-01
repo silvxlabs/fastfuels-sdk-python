@@ -249,13 +249,18 @@ Inventory 7b02df6f583a418da3ec9929037d876d: completed (5s)
 
 ## Access the tree records
 
-For most workflows, `to_dataframe()` (shown above) is all you need — it
-retrieves each partition through the CSV endpoint, parses it with pandas, and
-assembles one DataFrame. Pass `columns=` to retrieve a subset.
+For most workflows, `to_dataframe()` (shown above) is all you need. It
+creates a temporary Parquet export of the inventory, downloads it, reads it
+with pandas, and deletes the export. Pass `columns=` to retrieve a subset.
 
-The records are served in fixed-size partitions; to control retrieval
-partition by partition (useful for large inventories), read the partition
-layout first:
+!!! warning
+    Each `to_dataframe()` call uses one weekly export dispatch, and deleting
+    the temporary export does not refund it. While the export exists, it
+    also counts against your export quotas.
+
+The API also serves the records in partitions, whose row counts vary. To
+retrieve the records partition by partition, read the partition layout
+first:
 
 ```python
 >>> metadata = inventory.get_data_metadata()
