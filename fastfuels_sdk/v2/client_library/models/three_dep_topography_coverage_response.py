@@ -9,11 +9,11 @@ from attrs import field as _attrs_field
 from ..models.three_dep_resolution import ThreeDepResolution
 from ..types import UNSET, Unset
 
-T = TypeVar("T", bound="TopographyThreeDepCoverageResponse")
+T = TypeVar("T", bound="ThreeDepTopographyCoverageResponse")
 
 
 @_attrs_define
-class TopographyThreeDepCoverageResponse:
+class ThreeDepTopographyCoverageResponse:
     """Response model for 3DEP tile coverage pre-flight check.
 
     Attributes:
@@ -24,32 +24,36 @@ class TopographyThreeDepCoverageResponse:
             - 2: the 1 m lidar project DEM tiles, read at their 2 m overview
             - 10: 1/3 arc-second seamless DEM
             - 30: 1 arc-second seamless DEM
-        available (bool | None): Whether tiles cover the domain. null means coverage could not be determined because the
-            USGS National Map search did not respond; try again shortly.
+        available (bool): Whether 3DEP data covers the domain.
         tile_count (int):
         tiles (list[str]):
+        coverage_fraction (float | None | Unset): For 1m and 2m, the fraction of the domain, from 0 to 1, where USGS
+            collected lidar. null for 10m and 30m, and when it could not be determined.
         acquisition_dates (list[str] | None | Unset):
-        unavailable_reason (None | str | Unset): Why coverage could not be determined. Set only when `available` is
-            null.
     """
 
     resolution: ThreeDepResolution
-    available: bool | None
+    available: bool
     tile_count: int
     tiles: list[str]
+    coverage_fraction: float | None | Unset = UNSET
     acquisition_dates: list[str] | None | Unset = UNSET
-    unavailable_reason: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         resolution = self.resolution.value
 
-        available: bool | None
         available = self.available
 
         tile_count = self.tile_count
 
         tiles = self.tiles
+
+        coverage_fraction: float | None | Unset
+        if isinstance(self.coverage_fraction, Unset):
+            coverage_fraction = UNSET
+        else:
+            coverage_fraction = self.coverage_fraction
 
         acquisition_dates: list[str] | None | Unset
         if isinstance(self.acquisition_dates, Unset):
@@ -59,12 +63,6 @@ class TopographyThreeDepCoverageResponse:
 
         else:
             acquisition_dates = self.acquisition_dates
-
-        unavailable_reason: None | str | Unset
-        if isinstance(self.unavailable_reason, Unset):
-            unavailable_reason = UNSET
-        else:
-            unavailable_reason = self.unavailable_reason
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -76,10 +74,10 @@ class TopographyThreeDepCoverageResponse:
                 "tiles": tiles,
             }
         )
+        if coverage_fraction is not UNSET:
+            field_dict["coverage_fraction"] = coverage_fraction
         if acquisition_dates is not UNSET:
             field_dict["acquisition_dates"] = acquisition_dates
-        if unavailable_reason is not UNSET:
-            field_dict["unavailable_reason"] = unavailable_reason
 
         return field_dict
 
@@ -88,16 +86,20 @@ class TopographyThreeDepCoverageResponse:
         d = dict(src_dict)
         resolution = ThreeDepResolution(d.pop("resolution"))
 
-        def _parse_available(data: object) -> bool | None:
-            if data is None:
-                return data
-            return cast(bool | None, data)
-
-        available = _parse_available(d.pop("available"))
+        available = d.pop("available")
 
         tile_count = d.pop("tile_count")
 
         tiles = cast(list[str], d.pop("tiles"))
+
+        def _parse_coverage_fraction(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        coverage_fraction = _parse_coverage_fraction(d.pop("coverage_fraction", UNSET))
 
         def _parse_acquisition_dates(data: object) -> list[str] | None | Unset:
             if data is None:
@@ -116,28 +118,17 @@ class TopographyThreeDepCoverageResponse:
 
         acquisition_dates = _parse_acquisition_dates(d.pop("acquisition_dates", UNSET))
 
-        def _parse_unavailable_reason(data: object) -> None | str | Unset:
-            if data is None:
-                return data
-            if isinstance(data, Unset):
-                return data
-            return cast(None | str | Unset, data)
-
-        unavailable_reason = _parse_unavailable_reason(
-            d.pop("unavailable_reason", UNSET)
-        )
-
-        topography_three_dep_coverage_response = cls(
+        three_dep_topography_coverage_response = cls(
             resolution=resolution,
             available=available,
             tile_count=tile_count,
             tiles=tiles,
+            coverage_fraction=coverage_fraction,
             acquisition_dates=acquisition_dates,
-            unavailable_reason=unavailable_reason,
         )
 
-        topography_three_dep_coverage_response.additional_properties = d
-        return topography_three_dep_coverage_response
+        three_dep_topography_coverage_response.additional_properties = d
+        return three_dep_topography_coverage_response
 
     @property
     def additional_keys(self) -> list[str]:

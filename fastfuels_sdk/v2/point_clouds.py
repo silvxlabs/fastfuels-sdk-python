@@ -31,10 +31,10 @@ from fastfuels_sdk.v2.client_library.models import (
     JobStatus,
     ListPointCloudsResponse,
     PointCloudDataMetadata,
-    PointCloudThreeDepCoverageResponse,
     PointCloudSortField,
     PointCloudType,
     SortOrder,
+    ThreeDepPointCloudCoverageResponse,
     UpdatePointCloudRequestBody,
 )
 from fastfuels_sdk.v2.client_library.types import UNSET, Response
@@ -553,7 +553,7 @@ class PointCloud(PointCloudModel):
 # ---------------------------------------------------------------------------
 
 
-def check_3dep_coverage(domain) -> PointCloudThreeDepCoverageResponse:
+def check_3dep_coverage(domain) -> ThreeDepPointCloudCoverageResponse:
     """Check USGS 3DEP LiDAR coverage before creating a point cloud.
 
     Parameters
@@ -563,7 +563,7 @@ def check_3dep_coverage(domain) -> PointCloudThreeDepCoverageResponse:
 
     Returns
     -------
-    PointCloudThreeDepCoverageResponse
+    ThreeDepPointCloudCoverageResponse
         Availability, coverage fraction, estimated point count and budget,
         and the contributing acquisitions.
     """

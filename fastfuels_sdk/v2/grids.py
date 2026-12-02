@@ -156,8 +156,8 @@ from fastfuels_sdk.v2.client_library.models import (
     ResamplingMethod,
     SortOrder,
     ThreeDepResolution,
+    ThreeDepTopographyCoverageResponse,
     TopographyBand,
-    TopographyThreeDepCoverageResponse,
     TreeMapBand,
     TreeMapVersion,
     UniformBand,
@@ -3480,7 +3480,7 @@ def get_grid(domain, grid_id: str) -> Grid:
 
 def check_3dep_coverage(
     domain, resolution_m: Optional[int] = None
-) -> TopographyThreeDepCoverageResponse:
+) -> ThreeDepTopographyCoverageResponse:
     """Check USGS 3DEP tile coverage for a domain before creating a grid.
 
     Parameters
@@ -3494,7 +3494,7 @@ def check_3dep_coverage(
 
     Returns
     -------
-    TopographyThreeDepCoverageResponse
+    ThreeDepTopographyCoverageResponse
         Tile availability, count, URLs, and (for 1 m and 2 m) acquisition
         dates. ``available`` is ``True`` or ``False``, or ``None`` when the
         USGS National Map search did not respond and coverage is unknown;

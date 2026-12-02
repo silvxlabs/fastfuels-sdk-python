@@ -111,8 +111,8 @@ def sync_detailed(
 
     Args:
         domain_id (str):
-        body (CreateGeojsonFeatureRequest): Request body for uploading a road, water or building
-            feature.
+        body (CreateGeojsonFeatureRequest): Request body for uploading a road, water, building or
+            disturbance feature.
 
             The body **is** the GeoJSON FeatureCollection, as for ``POST /domains`` and
             layerset uploads, extended with the resource-metadata fields. ``name``
@@ -179,8 +179,8 @@ def sync(
 
     Args:
         domain_id (str):
-        body (CreateGeojsonFeatureRequest): Request body for uploading a road, water or building
-            feature.
+        body (CreateGeojsonFeatureRequest): Request body for uploading a road, water, building or
+            disturbance feature.
 
             The body **is** the GeoJSON FeatureCollection, as for ``POST /domains`` and
             layerset uploads, extended with the resource-metadata fields. ``name``
@@ -242,8 +242,8 @@ async def asyncio_detailed(
 
     Args:
         domain_id (str):
-        body (CreateGeojsonFeatureRequest): Request body for uploading a road, water or building
-            feature.
+        body (CreateGeojsonFeatureRequest): Request body for uploading a road, water, building or
+            disturbance feature.
 
             The body **is** the GeoJSON FeatureCollection, as for ``POST /domains`` and
             layerset uploads, extended with the resource-metadata fields. ``name``
@@ -308,8 +308,8 @@ async def asyncio(
 
     Args:
         domain_id (str):
-        body (CreateGeojsonFeatureRequest): Request body for uploading a road, water or building
-            feature.
+        body (CreateGeojsonFeatureRequest): Request body for uploading a road, water, building or
+            disturbance feature.
 
             The body **is** the GeoJSON FeatureCollection, as for ``POST /domains`` and
             layerset uploads, extended with the resource-metadata fields. ``name``

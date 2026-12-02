@@ -4,6 +4,7 @@ from enum import Enum
 class FeatureType(str, Enum):
     BUILDING = "building"
     CROWN = "crown"
+    DISTURBANCE = "disturbance"
     LAYERSET = "layerset"
     ROAD = "road"
     WATER = "water"

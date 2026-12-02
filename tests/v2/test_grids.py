@@ -91,8 +91,8 @@ from fastfuels_sdk.v2.client_library.models import (
     ResampleNativeTarget,
     ResamplingMethod,
     ThreeDepResolution,
+    ThreeDepTopographyCoverageResponse,
     TopographyBand,
-    TopographyThreeDepCoverageResponse,
     UploadBandDefinition,
 )
 from fastfuels_sdk.v2.client_library.types import UNSET, Response
@@ -2829,7 +2829,7 @@ class TestCheck3depCoverage:
                 status_code=HTTPStatus.OK,
                 content=b"",
                 headers={},
-                parsed=TopographyThreeDepCoverageResponse(
+                parsed=ThreeDepTopographyCoverageResponse(
                     resolution=resolution,
                     available=True,
                     tile_count=1,
@@ -2847,7 +2847,7 @@ class TestCheck3depCoverage:
         assert captured["resolution"] == ThreeDepResolution.VALUE_2
 
     def test_unknown_coverage_parses(self):
-        coverage = TopographyThreeDepCoverageResponse.from_dict(
+        coverage = ThreeDepTopographyCoverageResponse.from_dict(
             {
                 "resolution": 2,
                 "available": None,

@@ -26,17 +26,21 @@ class JobError:
         suggestion: Optional actionable advice for resolving the error.
         traceback: Full Python stack trace for debugging. Stored in Firestore
             but not included in API responses.
+        retryable: Whether the same request can succeed later.
 
         Attributes:
             code (str): Machine-readable error code
             message (str): User-friendly error message
             suggestion (None | str | Unset): Actionable suggestion for the user
+            retryable (bool | Unset): True when an outside data source (for example USGS or LANDFIRE) failed, so the same
+                request can succeed if you send it again later. False when the same request will fail again. Default: False.
             traceback (None | str | Unset): Full stack trace (stored but not exposed in API responses)
     """
 
     code: str
     message: str
     suggestion: None | str | Unset = UNSET
+    retryable: bool | Unset = False
     traceback: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -50,6 +54,8 @@ class JobError:
             suggestion = UNSET
         else:
             suggestion = self.suggestion
+
+        retryable = self.retryable
 
         traceback: None | str | Unset
         if isinstance(self.traceback, Unset):
@@ -67,6 +73,8 @@ class JobError:
         )
         if suggestion is not UNSET:
             field_dict["suggestion"] = suggestion
+        if retryable is not UNSET:
+            field_dict["retryable"] = retryable
         if traceback is not UNSET:
             field_dict["traceback"] = traceback
 
@@ -88,6 +96,8 @@ class JobError:
 
         suggestion = _parse_suggestion(d.pop("suggestion", UNSET))
 
+        retryable = d.pop("retryable", UNSET)
+
         def _parse_traceback(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -101,6 +111,7 @@ class JobError:
             code=code,
             message=message,
             suggestion=suggestion,
+            retryable=retryable,
             traceback=traceback,
         )
 

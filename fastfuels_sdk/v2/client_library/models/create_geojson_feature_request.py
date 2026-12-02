@@ -25,7 +25,7 @@ T = TypeVar("T", bound="CreateGeojsonFeatureRequest")
 
 @_attrs_define
 class CreateGeojsonFeatureRequest:
-    """Request body for uploading a road, water or building feature.
+    """Request body for uploading a road, water, building or disturbance feature.
 
     The body **is** the GeoJSON FeatureCollection, as for ``POST /domains`` and
     layerset uploads, extended with the resource-metadata fields. ``name``

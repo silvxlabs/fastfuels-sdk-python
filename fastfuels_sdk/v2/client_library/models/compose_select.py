@@ -40,11 +40,11 @@ class ComposeSelect:
                 `aspect` (continuous, deg), `bulk_density` (continuous, kg/m**3), `cbd` (continuous, kg/m**3), `cbh`
                 (continuous, m), `cc` (continuous, %), `cfl` (continuous, kg/m**2), `chm` (continuous, m), `curing` (continuous,
                 %), `duff_depth` (continuous, m), `elevation` (continuous, m), `fbfm` (categorical), `fbfm13` (categorical),
-                `fccs` (categorical), `fuel_depth` (continuous, m), `fuel_load` (continuous, kg/m**2), `fuel_moisture`
-                (continuous, %), `heat_content` (continuous, kJ/kg), `irradiance` (continuous), `leaf_area_density` (continuous,
-                1/m), `plt_cn` (categorical), `savr` (continuous, 1/m), `slope` (continuous, deg), `spcd` (categorical), `tm_id`
-                (categorical), `tree_id` (categorical), `volume_fraction` (continuous). The label is lowercase letters, digits
-                and underscores.
+                `fccs` (categorical), `fdist` (categorical), `fuel_depth` (continuous, m), `fuel_load` (continuous, kg/m**2),
+                `fuel_moisture` (continuous, %), `heat_content` (continuous, kJ/kg), `irradiance` (continuous),
+                `leaf_area_density` (continuous, 1/m), `plt_cn` (categorical), `savr` (continuous, 1/m), `slope` (continuous,
+                deg), `spcd` (categorical), `tm_id` (categorical), `tree_id` (categorical), `volume_fraction` (continuous). The
+                label is lowercase letters, digits and underscores.
             from_ (str): Alias-qualified source band ref.
             name (None | str | Unset): Optional display name for the output band.
             description (None | str | Unset): Optional description for the output band.

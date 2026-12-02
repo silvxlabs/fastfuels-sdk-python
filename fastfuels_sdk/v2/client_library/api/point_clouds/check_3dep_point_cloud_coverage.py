@@ -7,8 +7,9 @@ import httpx
 from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.http_validation_error import HTTPValidationError
-from ...models.point_cloud_three_dep_coverage_response import (
-    PointCloudThreeDepCoverageResponse,
+from ...models.source_unavailable_detail import SourceUnavailableDetail
+from ...models.three_dep_point_cloud_coverage_response import (
+    ThreeDepPointCloudCoverageResponse,
 )
 from ...types import Response
 
@@ -29,9 +30,14 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> HTTPValidationError | PointCloudThreeDepCoverageResponse | None:
+) -> (
+    HTTPValidationError
+    | SourceUnavailableDetail
+    | ThreeDepPointCloudCoverageResponse
+    | None
+):
     if response.status_code == 200:
-        response_200 = PointCloudThreeDepCoverageResponse.from_dict(response.json())
+        response_200 = ThreeDepPointCloudCoverageResponse.from_dict(response.json())
 
         return response_200
 
@@ -39,6 +45,11 @@ def _parse_response(
         response_422 = HTTPValidationError.from_dict(response.json())
 
         return response_422
+
+    if response.status_code == 503:
+        response_503 = SourceUnavailableDetail.from_dict(response.json())
+
+        return response_503
 
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
@@ -48,7 +59,9 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[HTTPValidationError | PointCloudThreeDepCoverageResponse]:
+) -> Response[
+    HTTPValidationError | SourceUnavailableDetail | ThreeDepPointCloudCoverageResponse
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -61,7 +74,9 @@ def sync_detailed(
     domain_id: str,
     *,
     client: AuthenticatedClient,
-) -> Response[HTTPValidationError | PointCloudThreeDepCoverageResponse]:
+) -> Response[
+    HTTPValidationError | SourceUnavailableDetail | ThreeDepPointCloudCoverageResponse
+]:
     """Check 3DEP lidar coverage for a domain
 
      # Check 3DEP Lidar Coverage
@@ -85,7 +100,8 @@ def sync_detailed(
 
     ## Error Responses
 
-    - **503**: The USGS 3DEP catalog is temporarily unreachable.
+    - **503**: The USGS 3DEP catalog did not respond (`detail.code` is
+      `SOURCE_UNAVAILABLE`). Try again shortly.
 
     Args:
         domain_id (str):
@@ -95,7 +111,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[HTTPValidationError | PointCloudThreeDepCoverageResponse]
+        Response[HTTPValidationError | SourceUnavailableDetail | ThreeDepPointCloudCoverageResponse]
     """
 
     kwargs = _get_kwargs(
@@ -113,7 +129,12 @@ def sync(
     domain_id: str,
     *,
     client: AuthenticatedClient,
-) -> HTTPValidationError | PointCloudThreeDepCoverageResponse | None:
+) -> (
+    HTTPValidationError
+    | SourceUnavailableDetail
+    | ThreeDepPointCloudCoverageResponse
+    | None
+):
     """Check 3DEP lidar coverage for a domain
 
      # Check 3DEP Lidar Coverage
@@ -137,7 +158,8 @@ def sync(
 
     ## Error Responses
 
-    - **503**: The USGS 3DEP catalog is temporarily unreachable.
+    - **503**: The USGS 3DEP catalog did not respond (`detail.code` is
+      `SOURCE_UNAVAILABLE`). Try again shortly.
 
     Args:
         domain_id (str):
@@ -147,7 +169,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        HTTPValidationError | PointCloudThreeDepCoverageResponse
+        HTTPValidationError | SourceUnavailableDetail | ThreeDepPointCloudCoverageResponse
     """
 
     return sync_detailed(
@@ -160,7 +182,9 @@ async def asyncio_detailed(
     domain_id: str,
     *,
     client: AuthenticatedClient,
-) -> Response[HTTPValidationError | PointCloudThreeDepCoverageResponse]:
+) -> Response[
+    HTTPValidationError | SourceUnavailableDetail | ThreeDepPointCloudCoverageResponse
+]:
     """Check 3DEP lidar coverage for a domain
 
      # Check 3DEP Lidar Coverage
@@ -184,7 +208,8 @@ async def asyncio_detailed(
 
     ## Error Responses
 
-    - **503**: The USGS 3DEP catalog is temporarily unreachable.
+    - **503**: The USGS 3DEP catalog did not respond (`detail.code` is
+      `SOURCE_UNAVAILABLE`). Try again shortly.
 
     Args:
         domain_id (str):
@@ -194,7 +219,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[HTTPValidationError | PointCloudThreeDepCoverageResponse]
+        Response[HTTPValidationError | SourceUnavailableDetail | ThreeDepPointCloudCoverageResponse]
     """
 
     kwargs = _get_kwargs(
@@ -210,7 +235,12 @@ async def asyncio(
     domain_id: str,
     *,
     client: AuthenticatedClient,
-) -> HTTPValidationError | PointCloudThreeDepCoverageResponse | None:
+) -> (
+    HTTPValidationError
+    | SourceUnavailableDetail
+    | ThreeDepPointCloudCoverageResponse
+    | None
+):
     """Check 3DEP lidar coverage for a domain
 
      # Check 3DEP Lidar Coverage
@@ -234,7 +264,8 @@ async def asyncio(
 
     ## Error Responses
 
-    - **503**: The USGS 3DEP catalog is temporarily unreachable.
+    - **503**: The USGS 3DEP catalog did not respond (`detail.code` is
+      `SOURCE_UNAVAILABLE`). Try again shortly.
 
     Args:
         domain_id (str):
@@ -244,7 +275,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        HTTPValidationError | PointCloudThreeDepCoverageResponse
+        HTTPValidationError | SourceUnavailableDetail | ThreeDepPointCloudCoverageResponse
     """
 
     return (

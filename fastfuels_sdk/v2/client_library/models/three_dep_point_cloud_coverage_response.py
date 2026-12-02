@@ -10,11 +10,11 @@ if TYPE_CHECKING:
     from ..models.three_dep_dataset_coverage import ThreeDepDatasetCoverage
 
 
-T = TypeVar("T", bound="PointCloudThreeDepCoverageResponse")
+T = TypeVar("T", bound="ThreeDepPointCloudCoverageResponse")
 
 
 @_attrs_define
-class PointCloudThreeDepCoverageResponse:
+class ThreeDepPointCloudCoverageResponse:
     """Response model for the 3DEP point cloud coverage pre-flight check.
 
     Attributes:
@@ -77,15 +77,15 @@ class PointCloudThreeDepCoverageResponse:
 
         estimated_point_count = d.pop("estimated_point_count")
 
-        point_cloud_three_dep_coverage_response = cls(
+        three_dep_point_cloud_coverage_response = cls(
             available=available,
             coverage_fraction=coverage_fraction,
             datasets=datasets,
             estimated_point_count=estimated_point_count,
         )
 
-        point_cloud_three_dep_coverage_response.additional_properties = d
-        return point_cloud_three_dep_coverage_response
+        three_dep_point_cloud_coverage_response.additional_properties = d
+        return three_dep_point_cloud_coverage_response
 
     @property
     def additional_keys(self) -> list[str]:

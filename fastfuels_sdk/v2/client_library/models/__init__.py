@@ -78,6 +78,7 @@ from .create_compose_request import CreateComposeRequest
 from .create_crown_base_height_allometry_request import (
     CreateCrownBaseHeightAllometryRequest,
 )
+from .create_disturbance_feature_request import CreateDisturbanceFeatureRequest
 from .create_duet_request import CreateDuetRequest
 from .create_fbfm_13_lookup_request import CreateFbfm13LookupRequest
 from .create_fbfm_40_lookup_request import CreateFbfm40LookupRequest
@@ -129,6 +130,8 @@ from .crown_radius_estimator import CrownRadiusEstimator
 from .crown_segmentation_method import CrownSegmentationMethod
 from .dense_grid_data import DenseGridData
 from .distribution import Distribution
+from .disturbance_feature import DisturbanceFeature
+from .disturbance_properties import DisturbanceProperties
 from .domain import Domain
 from .domain_lattice import DomainLattice
 from .domain_sort_field import DomainSortField
@@ -308,8 +311,15 @@ from .monleon_2004_eq_2_model import Monleon2004Eq2Model
 from .multi_line_string import MultiLineString
 from .multi_point import MultiPoint
 from .multi_polygon import MultiPolygon
+from .naip_chm_coverage import NaipChmCoverage
+from .naip_chm_coverage_response import NaipChmCoverageResponse
+from .naip_chm_create_link import NaipChmCreateLink
+from .naip_chm_create_link_body import NaipChmCreateLinkBody
+from .naip_chm_year_coverage_response import NaipChmYearCoverageResponse
+from .naip_chm_year_links import NaipChmYearLinks
 from .non_burnable_fuel_model import NonBurnableFuelModel
 from .operator import Operator
+from .outside_source import OutsideSource
 from .overlap_method import OverlapMethod
 from .parametric_crown_geometry_source import ParametricCrownGeometrySource
 from .point import Point
@@ -320,7 +330,6 @@ from .point_cloud_georeference import PointCloudGeoreference
 from .point_cloud_sort_field import PointCloudSortField
 from .point_cloud_source import PointCloudSource
 from .point_cloud_summary import PointCloudSummary
-from .point_cloud_three_dep_coverage_response import PointCloudThreeDepCoverageResponse
 from .point_cloud_tile_data_response import PointCloudTileDataResponse
 from .point_cloud_tile_data_response_columns import PointCloudTileDataResponseColumns
 from .point_cloud_tile_data_response_data import PointCloudTileDataResponseData
@@ -349,15 +358,17 @@ from .resampling_method import ResamplingMethod
 from .resolution_3d import Resolution3D
 from .scope import Scope
 from .sort_order import SortOrder
+from .source_unavailable_detail import SourceUnavailableDetail
 from .sparse_grid_data import SparseGridData
 from .spatial_operator import SpatialOperator
 from .stem_isolation_lmf import StemIsolationLmf
 from .stem_isolation_vwf import StemIsolationVwf
 from .three_dep_dataset_coverage import ThreeDepDatasetCoverage
+from .three_dep_point_cloud_coverage_response import ThreeDepPointCloudCoverageResponse
 from .three_dep_resolution import ThreeDepResolution
+from .three_dep_topography_coverage_response import ThreeDepTopographyCoverageResponse
 from .toney_reeves_2009_model import ToneyReeves2009Model
 from .topography_band import TopographyBand
-from .topography_three_dep_coverage_response import TopographyThreeDepCoverageResponse
 from .tree_band import TreeBand
 from .tree_forestry_metrics import TreeForestryMetrics
 from .tree_map_band import TreeMapBand
@@ -455,6 +466,7 @@ __all__ = (
     "CreateChmInventoryRequest",
     "CreateComposeRequest",
     "CreateCrownBaseHeightAllometryRequest",
+    "CreateDisturbanceFeatureRequest",
     "CreateDuetRequest",
     "CreateFbfm13LookupRequest",
     "CreateFbfm40LookupRequest",
@@ -500,6 +512,8 @@ __all__ = (
     "CrownSegmentationMethod",
     "DenseGridData",
     "Distribution",
+    "DisturbanceFeature",
+    "DisturbanceProperties",
     "Domain",
     "DomainLattice",
     "DomainSortField",
@@ -659,8 +673,15 @@ __all__ = (
     "MultiLineString",
     "MultiPoint",
     "MultiPolygon",
+    "NaipChmCoverage",
+    "NaipChmCoverageResponse",
+    "NaipChmCreateLink",
+    "NaipChmCreateLinkBody",
+    "NaipChmYearCoverageResponse",
+    "NaipChmYearLinks",
     "NonBurnableFuelModel",
     "Operator",
+    "OutsideSource",
     "OverlapMethod",
     "ParametricCrownGeometrySource",
     "Point",
@@ -671,7 +692,6 @@ __all__ = (
     "PointCloudSortField",
     "PointCloudSource",
     "PointCloudSummary",
-    "PointCloudThreeDepCoverageResponse",
     "PointCloudTileDataResponse",
     "PointCloudTileDataResponseColumns",
     "PointCloudTileDataResponseData",
@@ -698,15 +718,17 @@ __all__ = (
     "Resolution3D",
     "Scope",
     "SortOrder",
+    "SourceUnavailableDetail",
     "SparseGridData",
     "SpatialOperator",
     "StemIsolationLmf",
     "StemIsolationVwf",
     "ThreeDepDatasetCoverage",
+    "ThreeDepPointCloudCoverageResponse",
     "ThreeDepResolution",
+    "ThreeDepTopographyCoverageResponse",
     "ToneyReeves2009Model",
     "TopographyBand",
-    "TopographyThreeDepCoverageResponse",
     "TreeBand",
     "TreeForestryMetrics",
     "TreeMapBand",
