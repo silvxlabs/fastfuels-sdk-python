@@ -146,6 +146,7 @@ from .duet_parameter_calibration import DuetParameterCalibration
 from .duplicate_grid_request import DuplicateGridRequest
 from .duplicate_inventory_request import DuplicateInventoryRequest
 from .export import Export
+from .export_feature_request import ExportFeatureRequest
 from .export_grid_request import ExportGridRequest
 from .export_inventory_request import ExportInventoryRequest
 from .export_sort_field import ExportSortField
@@ -155,6 +156,7 @@ from .fbfm_40_lookup_band import Fbfm40LookupBand
 from .fccs_lookup_band import FccsLookupBand
 from .feature import Feature
 from .feature_data_metadata import FeatureDataMetadata
+from .feature_export_format import FeatureExportFormat
 from .feature_georeference import FeatureGeoreference
 from .feature_partition_info import FeaturePartitionInfo
 from .feature_sort_field import FeatureSortField
@@ -528,6 +530,7 @@ __all__ = (
     "DuplicateGridRequest",
     "DuplicateInventoryRequest",
     "Export",
+    "ExportFeatureRequest",
     "ExportGridRequest",
     "ExportInventoryRequest",
     "ExportSortField",
@@ -538,6 +541,7 @@ __all__ = (
     "FccsLookupBand",
     "Feature",
     "FeatureDataMetadata",
+    "FeatureExportFormat",
     "FeatureGeoreference",
     "FeaturePartitionInfo",
     "FeatureSortField",
