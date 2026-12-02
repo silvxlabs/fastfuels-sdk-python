@@ -3,13 +3,16 @@ tests/v2/test_inventories.py
 """
 
 # Core imports
+import io
 import json
+import zipfile
 from http import HTTPStatus
 from types import SimpleNamespace
 from uuid import uuid4
 
 # Internal imports
 from fastfuels_sdk.v2 import inventories
+from fastfuels_sdk.v2._jobs import JobFailedError
 from fastfuels_sdk.v2.grids import Grid
 from fastfuels_sdk.v2.features import Feature
 from fastfuels_sdk.v2.inventories import (
@@ -40,6 +43,8 @@ from fastfuels_sdk.v2.client_library.models import (
     Column,
     ColumnType,
     ContinuousColumnSummary,
+    Export as ExportModel,
+    ExportSource,
     FIASpeciesGroupShare,
     FiaNationalLogit2026Model,
     GdamModel,
@@ -47,12 +52,14 @@ from fastfuels_sdk.v2.client_library.models import (
     InventoryAttribute,
     InventoryCrownSpacingTreatment,
     InventoryDataResponse,
+    InventoryExportFormat,
     InventoryJsonOrientation,
     InventoryModification,
     InventoryModificationAction,
     InventoryModificationCondition,
     InventorySource,
     InventoryType,
+    JobError,
     JobStatus,
     Modifier,
     Monleon2004Eq1Model,
@@ -73,7 +80,9 @@ from fastfuels_sdk.v2.exceptions import (
 # External imports
 import numpy as np
 import pandas as pd
+import pyarrow as pa
 import pytest
+import requests
 
 from tests.v2.utils import real_dispatch_client
 
@@ -1309,6 +1318,307 @@ class TestExport:
             completed_tree_inventory.export(format="shapefile")
 
 
+def _parquet_bytes(frame):
+    buffer = io.BytesIO()
+    frame.to_parquet(buffer, index=False)
+    return buffer.getvalue()
+
+
+def _zip_bytes(members):
+    """Build a zip archive from ``{member name: bytes}``."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name, data in members.items():
+            zf.writestr(name, data)
+    return buffer.getvalue()
+
+
+class _FakeExportApi:
+    """Stands in for the export endpoints and the signed-URL download.
+
+    Records the create request, the deletes, and where the archive was
+    downloaded to, so tests can assert on cleanup.
+    """
+
+    EXPORT_ID = "export-id"
+
+    def __init__(
+        self,
+        monkeypatch,
+        archive=b"",
+        final_status=JobStatus.COMPLETED,
+        error=None,
+        download_error=None,
+    ):
+        self.archive = archive
+        self.final_status = final_status
+        self.error = error
+        self.download_error = download_error
+        self.created = []
+        self.deleted = []
+        self.downloads = []
+
+        client = object()
+        monkeypatch.setattr(
+            "fastfuels_sdk.v2.inventories.ensure_client", lambda: client
+        )
+        monkeypatch.setattr("fastfuels_sdk.v2.exports.ensure_client", lambda: client)
+        monkeypatch.setattr(
+            "fastfuels_sdk.v2.inventories.create_inventory_export.sync_detailed",
+            self._create,
+        )
+        monkeypatch.setattr(
+            "fastfuels_sdk.v2.exports.get_export_endpoint.sync_detailed", self._get
+        )
+        monkeypatch.setattr(
+            "fastfuels_sdk.v2.exports.delete_export.sync_detailed", self._delete
+        )
+        monkeypatch.setattr("fastfuels_sdk.v2.exports.requests.get", self._download)
+
+    def _model(self, status):
+        completed = status == JobStatus.COMPLETED
+        return ExportModel(
+            id=self.EXPORT_ID,
+            domain_id="domain-id",
+            status=status,
+            source=ExportSource(),
+            signed_url=(
+                "https://storage.example/export-id/export.zip" if completed else UNSET
+            ),
+            error=self.error if self.error is not None else UNSET,
+        )
+
+    def _create(self, domain_id, inventory_id, format, *, client, body):
+        self.created.append((domain_id, inventory_id, format, body))
+        return Response(
+            status_code=HTTPStatus.CREATED,
+            content=b"",
+            headers={},
+            parsed=self._model(JobStatus.PENDING),
+        )
+
+    def _get(self, export_id, *, client):
+        return Response(
+            status_code=HTTPStatus.OK,
+            content=b"",
+            headers={},
+            parsed=self._model(self.final_status),
+        )
+
+    def _delete(self, export_id, *, client):
+        self.deleted.append(export_id)
+        return Response(
+            status_code=HTTPStatus.NO_CONTENT, content=b"", headers={}, parsed=None
+        )
+
+    def _download(self, url, stream=False):
+        api = self
+
+        class _Download:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def raise_for_status(self):
+                if api.download_error is not None:
+                    raise api.download_error
+
+            def iter_content(self, chunk_size):
+                yield api.archive
+
+        return _Download()
+
+
+class TestToDataFrame:
+    """Offline tests: the export endpoints and the download are faked."""
+
+    @staticmethod
+    def _inventory():
+        return Inventory(
+            id="inventory-id",
+            domain_id="domain-id",
+            type_=InventoryType.TREE,
+            status=JobStatus.COMPLETED,
+            source=InventorySource(),
+        )
+
+    @staticmethod
+    def _trees():
+        return pd.DataFrame(
+            {
+                "tree_id": pd.array([1, 2, 3], dtype="int32"),
+                "x": [1.0, 2.0, 3.0],
+                "height": [10.0, 20.0, 30.0],
+            }
+        )
+
+    @staticmethod
+    def _record_local_paths(monkeypatch):
+        """Record each path that the archive is downloaded to."""
+        from fastfuels_sdk.v2.exports import Export
+
+        paths = []
+        original = Export.to_file
+
+        def recording_to_file(self, path):
+            paths.append(path)
+            return original(self, path)
+
+        monkeypatch.setattr(Export, "to_file", recording_to_file)
+        return paths
+
+    def test_returns_rows_from_parquet(self, monkeypatch):
+        trees = self._trees()
+        _FakeExportApi(
+            monkeypatch, archive=_zip_bytes({"export.parquet": _parquet_bytes(trees)})
+        )
+
+        result = self._inventory().to_dataframe()
+
+        pd.testing.assert_frame_equal(result, trees)
+
+    def test_columns_reach_export_request(self, monkeypatch):
+        trees = self._trees()[["x", "height"]]
+        api = _FakeExportApi(
+            monkeypatch, archive=_zip_bytes({"export.parquet": _parquet_bytes(trees)})
+        )
+
+        self._inventory().to_dataframe(columns=["x", "height"])
+
+        [(domain_id, inventory_id, format, body)] = api.created
+        assert (domain_id, inventory_id) == ("domain-id", "inventory-id")
+        assert format == InventoryExportFormat.PARQUET
+        assert body.columns == ["x", "height"]
+
+    def test_all_columns_when_columns_omitted(self, monkeypatch):
+        api = _FakeExportApi(
+            monkeypatch,
+            archive=_zip_bytes({"export.parquet": _parquet_bytes(self._trees())}),
+        )
+
+        self._inventory().to_dataframe()
+
+        assert api.created[0][3].columns is UNSET
+
+    def test_reads_every_parquet_member_in_name_order(self, monkeypatch):
+        trees = self._trees()
+        _FakeExportApi(
+            monkeypatch,
+            archive=_zip_bytes(
+                {
+                    "part-1.parquet": _parquet_bytes(trees.iloc[2:]),
+                    "notes.txt": b"not parquet",
+                    "part-0.parquet": _parquet_bytes(trees.iloc[:2]),
+                }
+            ),
+        )
+
+        result = self._inventory().to_dataframe()
+
+        pd.testing.assert_frame_equal(result, trees)
+
+    def test_empty_inventory_keeps_columns_and_dtypes(self, monkeypatch):
+        empty = self._trees().iloc[0:0]
+        _FakeExportApi(
+            monkeypatch, archive=_zip_bytes({"export.parquet": _parquet_bytes(empty)})
+        )
+
+        result = self._inventory().to_dataframe()
+
+        assert result.empty
+        assert list(result.columns) == ["tree_id", "x", "height"]
+        assert list(result.dtypes.astype(str)) == ["int32", "float64", "float64"]
+
+    def test_deletes_export_after_successful_read(self, monkeypatch):
+        api = _FakeExportApi(
+            monkeypatch,
+            archive=_zip_bytes({"export.parquet": _parquet_bytes(self._trees())}),
+        )
+
+        self._inventory().to_dataframe()
+
+        assert api.deleted == [_FakeExportApi.EXPORT_ID]
+
+    @pytest.mark.parametrize(
+        "fake_kwargs, expected",
+        [
+            pytest.param(
+                {"download_error": requests.HTTPError("403 Forbidden")},
+                requests.HTTPError,
+                id="download fails",
+            ),
+            pytest.param(
+                {"archive": b"not a zip archive"},
+                zipfile.BadZipFile,
+                id="archive unreadable",
+            ),
+            pytest.param(
+                {"archive": _zip_bytes({"export.parquet": b"not parquet"})},
+                pa.ArrowInvalid,
+                id="parquet unreadable",
+            ),
+            pytest.param(
+                {"archive": _zip_bytes({"readme.txt": b"no parquet here"})},
+                ValueError,
+                id="no parquet member",
+            ),
+        ],
+    )
+    def test_deletes_export_when_a_later_step_fails(
+        self, monkeypatch, fake_kwargs, expected
+    ):
+        api = _FakeExportApi(monkeypatch, **fake_kwargs)
+
+        with pytest.raises(expected):
+            self._inventory().to_dataframe()
+
+        assert api.deleted == [_FakeExportApi.EXPORT_ID]
+
+    @pytest.mark.parametrize(
+        "fake_kwargs",
+        [
+            pytest.param(
+                {"archive": _zip_bytes({"export.parquet": _parquet_bytes(_trees())})},
+                id="success",
+            ),
+            pytest.param(
+                {"download_error": requests.HTTPError("403 Forbidden")},
+                id="download fails",
+            ),
+            pytest.param({"archive": b"not a zip archive"}, id="read fails"),
+        ],
+    )
+    def test_removes_local_file(self, monkeypatch, fake_kwargs):
+        _FakeExportApi(monkeypatch, **fake_kwargs)
+        paths = self._record_local_paths(monkeypatch)
+
+        try:
+            self._inventory().to_dataframe()
+        except Exception:
+            pass
+
+        [path] = paths
+        assert not path.exists()
+        assert not path.parent.exists()
+
+    def test_failed_export_job_raises_job_failed_error(self, monkeypatch):
+        api = _FakeExportApi(
+            monkeypatch,
+            final_status=JobStatus.FAILED,
+            error=JobError(code="INVENTORY_LOAD_ERROR", message="Failed to load"),
+        )
+        paths = self._record_local_paths(monkeypatch)
+
+        with pytest.raises(JobFailedError, match="INVENTORY_LOAD_ERROR") as raised:
+            self._inventory().to_dataframe()
+
+        assert raised.value.code == "INVENTORY_LOAD_ERROR"
+        assert paths == []
+        assert api.deleted == [_FakeExportApi.EXPORT_ID]
+
+
 class TestInventoryData:
     @staticmethod
     def _inventory():
@@ -1393,54 +1703,6 @@ class TestInventoryData:
         assert captured["json_orientation"].name == "UNKNOWN"
         assert captured["json_orientation"] == "columns"
 
-    def test_to_dataframe_uses_csv_partitions(self, monkeypatch):
-        inventory = self._inventory()
-        metadata = SimpleNamespace(
-            num_partitions=2, total_rows=3, columns=["x", "height"]
-        )
-        csv_partitions = [
-            "x,height\n1.0,10.0\n2.0,20.0\n",
-            "x,height\n3.0,30.0\n",
-        ]
-        captured = []
-
-        def fake_csv(domain_id, inventory_id, partition_index, **kwargs):
-            captured.append((domain_id, inventory_id, partition_index, kwargs))
-            return Response(
-                status_code=HTTPStatus.OK,
-                content=csv_partitions[partition_index].encode(),
-                headers={},
-                parsed=csv_partitions[partition_index],
-            )
-
-        def fail_json(*args, **kwargs):
-            raise AssertionError("to_dataframe must use the CSV endpoint")
-
-        client = object()
-        monkeypatch.setattr(inventory, "get_data_metadata", lambda: metadata)
-        monkeypatch.setattr(
-            "fastfuels_sdk.v2.inventories.ensure_client", lambda: client
-        )
-        monkeypatch.setattr(
-            "fastfuels_sdk.v2.inventories.get_inventory_data_csv.sync_detailed",
-            fake_csv,
-        )
-        monkeypatch.setattr(
-            "fastfuels_sdk.v2.inventories.get_inventory_data_json.sync_detailed",
-            fail_json,
-        )
-
-        trees = inventory.to_dataframe(columns=["x", "height"])
-
-        assert trees.to_dict(orient="list") == {
-            "x": [1.0, 2.0, 3.0],
-            "height": [10.0, 20.0, 30.0],
-        }
-        assert [call[2] for call in captured] == [0, 1]
-        assert all(
-            call[3] == {"client": client, "columns": "x,height"} for call in captured
-        )
-
     def test_get_data_metadata(self, completed_tree_inventory):
         metadata = completed_tree_inventory.get_data_metadata()
         assert metadata.inventory_id == completed_tree_inventory.id
@@ -1468,7 +1730,7 @@ class TestInventoryData:
         assert len(partition.data) == partition.num_rows
         assert set(partition.data[0]) == {"height"}
 
-    def test_to_dataframe(self, completed_tree_inventory):
+    def test_to_dataframe(self, real_dispatch, completed_tree_inventory):
         metadata = completed_tree_inventory.get_data_metadata()
         trees = completed_tree_inventory.to_dataframe()
         assert isinstance(trees, pd.DataFrame)
@@ -1476,14 +1738,18 @@ class TestInventoryData:
         assert set(trees.columns) <= set(metadata.columns)
         assert {"x", "y", "height"} <= set(trees.columns)
 
-    def test_to_dataframe_column_subset(self, completed_tree_inventory):
+    def test_to_dataframe_column_subset(self, real_dispatch, completed_tree_inventory):
         metadata = completed_tree_inventory.get_data_metadata()
         subset = metadata.columns[:2]
         trees = completed_tree_inventory.to_dataframe(columns=subset)
         assert list(trees.columns) == subset
 
     def test_to_dataframe_matches_csv_export(
-        self, completed_tree_inventory, completed_inventory_csv_export, tmp_path
+        self,
+        real_dispatch,
+        completed_tree_inventory,
+        completed_inventory_csv_export,
+        tmp_path,
     ):
         # Ground-truth check for to_dataframe: the records it loads from the
         # data partitions must match the same inventory the server renders to
