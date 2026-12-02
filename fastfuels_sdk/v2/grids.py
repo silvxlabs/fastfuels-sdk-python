@@ -1818,6 +1818,7 @@ def create_canopy_height_grid_from_naip_chm(
     tags: Optional[List[str]] = None,
     modifications: Optional[list] = None,
     feature_masks=None,
+    year: Optional[int] = None,
 ) -> Grid:
     """Create a canopy height grid from the NAIP-CHM model.
 
@@ -1858,6 +1859,13 @@ def create_canopy_height_grid_from_naip_chm(
         non-burnable: cells whose centers fall within any of them have ``chm``
         set to 0. A feature with no geometry masks nothing. Applied after
         ``modifications``.
+    year : int, optional
+        NAIP year to build the grid from. Omitted (the default) uses the
+        latest year that fully covers the domain; if no single year does,
+        each part of the domain uses the latest year available there. With a
+        year, only that year's tiles are used: parts of the domain it does
+        not cover are nodata, and a year that covers none of the domain is
+        rejected with ``UnprocessableEntityException``.
 
     Returns
     -------
@@ -1876,6 +1884,7 @@ def create_canopy_height_grid_from_naip_chm(
     request_body = CreateNaipChmRequest(
         alignment=_build_alignment(output_resolution_m, align_to, align, resampling),
         extent_buffer_cells=extent_buffer_cells,
+        year=_opt(year),
         name=name,
         description=description,
         tags=_opt(tags),
@@ -3498,7 +3507,11 @@ def check_3dep_coverage(
     ThreeDepTopographyCoverageResponse
         Tile availability, count, URLs, and (for 1 m and 2 m) coverage
         fraction and acquisition dates. ``available`` is ``True`` or
-        ``False``.
+        ``False``. ``coverage_fraction`` is the fraction of the domain, from
+        0 to 1, where USGS collected lidar; grid cells outside it are nodata,
+        so ``available=True`` with ``coverage_fraction=0.4`` gives a grid
+        that is about 60% nodata. It is ``None`` for 10 m and 30 m, and when
+        it could not be determined.
 
     Raises
     ------

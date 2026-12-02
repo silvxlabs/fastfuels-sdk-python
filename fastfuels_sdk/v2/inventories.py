@@ -1488,6 +1488,7 @@ def create_tree_inventory_with_gdam_allometry(
     tags: Optional[List[str]] = None,
     crown_base_height_model=None,
     overwrite: bool = False,
+    seed: Optional[int] = None,
 ) -> Inventory:
     """Create a tree inventory by imputing morphology with GDAM allometry.
 
@@ -1529,6 +1530,10 @@ def create_tree_inventory_with_gdam_allometry(
         ``False`` (the default) keeps existing values and fills only empty
         cells of ``impute_columns``. ``True`` replaces every tree's value in
         ``impute_columns``; the old values are not given to GDAM.
+    seed : int, optional
+        Random seed for reproducibility. Generated randomly if omitted. The
+        same seed, source inventory and request reproduce the same trees
+        under the same GDAM model version.
 
     Returns
     -------
@@ -1571,6 +1576,7 @@ def create_tree_inventory_with_gdam_allometry(
             impute_columns, CreateGdamAllometryRequestImputeColumnsItem
         ),
         overwrite=overwrite,
+        seed=_opt(seed),
         crown_base_height_model=_build_crown_base_height_model(
             crown_base_height_model, "crown_base_height_model"
         ),
