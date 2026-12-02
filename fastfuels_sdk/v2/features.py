@@ -4,8 +4,12 @@ fastfuels_sdk/v2/features.py
 
 # Core imports
 import json
+import shutil
+import tempfile
+import zipfile
 from collections.abc import Mapping
 from http import HTTPStatus
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 # Internal imports
@@ -17,6 +21,7 @@ from fastfuels_sdk.v2.client_library.api.features import (
     concatenate_road_features as concatenate_road_features_endpoint,
     concatenate_water_features as concatenate_water_features_endpoint,
     create_chm_crown_feature,
+    create_feature_export,
     create_geojson_building_feature,
     create_geojson_disturbance_feature,
     create_geojson_road_feature,
@@ -44,7 +49,9 @@ from fastfuels_sdk.v2.client_library.models import (
     CreateOsmRoadFeatureRequest,
     CreateOsmWaterFeatureRequest,
     CreateOvertureBuildingFeatureRequest,
+    ExportFeatureRequest,
     FeatureDataMetadata,
+    FeatureExportFormat,
     FeatureSortField,
     FeatureType,
     JobStatus,
@@ -152,6 +159,42 @@ def _concatenate_features(
         _domain_id(domain), client=ensure_client(), body=request_body
     )
     return Feature._from_model(expect(response, HTTPStatus.CREATED))
+
+
+def _read_parquet_archive(archive: Path, workdir: Path) -> gpd.GeoDataFrame:
+    """Read the Parquet member of a zipped feature export.
+
+    The member is copied to a fixed name in ``workdir`` first: that keeps
+    archive member names from choosing a path on disk, and lets pyarrow
+    seek in a plain file rather than backwards through a deflate stream.
+    """
+    with zipfile.ZipFile(archive) as zf:
+        members = [
+            info
+            for info in zf.infolist()
+            if not info.is_dir() and info.filename.endswith(".parquet")
+        ]
+        if not members:
+            raise ValueError("The feature export contains no Parquet file.")
+        local = workdir / "member.parquet"
+        with zf.open(members[0]) as src, open(local, "wb") as dst:
+            shutil.copyfileobj(src, dst)
+    return gpd.read_parquet(local)
+
+
+def _in_geojson_layout(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """Give a Parquet-read feature the layout of a GeoJSON-read one.
+
+    Reading the GeoJSON partitions yields a leading string ``id`` column
+    (the row position, which GeoJSON writes as the feature ``id``) and the
+    geometry column last. An empty feature yields a bare GeoDataFrame.
+    """
+    if gdf.empty:
+        return gpd.GeoDataFrame()
+    geometry_name = gdf.geometry.name
+    gdf = gdf[[c for c in gdf.columns if c != geometry_name] + [geometry_name]]
+    gdf.insert(0, "id", [str(i) for i in range(len(gdf))])
+    return gdf.reset_index(drop=True)
 
 
 class Feature(FeatureModel):
@@ -484,6 +527,64 @@ class Feature(FeatureModel):
         )
         return Grid._from_model(expect(response, HTTPStatus.CREATED))
 
+    def export(
+        self,
+        format: str = "parquet",
+        expiration_days: int = 7,
+        name: str = "",
+        description: str = "",
+        tags: Optional[List[str]] = None,
+    ):
+        """Export this feature to a downloadable file format.
+
+        Parameters
+        ----------
+        format : str, optional
+            Export format: "parquet" (zipped, default), "geopackage",
+            "geodatabase" (zipped), or "shapefile" (zipped).
+        expiration_days : int, optional
+            Days until the signed download URL expires (max 7, default 7).
+        name, description : str, optional
+            Metadata for the export.
+        tags : List[str], optional
+            Tags for the export.
+
+        Returns
+        -------
+        Export
+            The created Export object (job status "pending"). Call
+            :meth:`Export.wait` and then :meth:`Export.to_file` to download
+            the file.
+
+        Raises
+        ------
+        NotFoundException
+            If the feature no longer exists.
+        UnprocessableEntityException
+            If the feature is not in "completed" status, or its stored data
+            is missing.
+        QuotaExceededException
+            If creating the export would exceed one of your export quotas.
+        """
+        # Lazy import so the modules stay decoupled (exports never imports
+        # features).
+        from fastfuels_sdk.v2.exports import Export
+
+        request_body = ExportFeatureRequest(
+            expiration_days=expiration_days,
+            name=name,
+            description=description,
+            tags=_opt(tags),
+        )
+        response = create_feature_export.sync_detailed(
+            self.domain_id,
+            self.id,
+            FeatureExportFormat(format),
+            client=ensure_client(),
+            body=request_body,
+        )
+        return Export._from_model(expect(response, HTTPStatus.CREATED))
+
     def get_data_metadata(self) -> FeatureDataMetadata:
         """Get the partition layout of the feature's generated data.
 
@@ -596,11 +697,23 @@ class Feature(FeatureModel):
     def to_geodataframe(self) -> gpd.GeoDataFrame:
         """Retrieve the feature's generated data as a GeoPandas GeoDataFrame.
 
+        Creates a temporary Parquet export of the feature (see
+        :meth:`export`), waits for it to complete, downloads it to a
+        temporary directory, and reads it with
+        :func:`geopandas.read_parquet`. The export and the downloaded file
+        are deleted before the method returns, also when a step fails.
+
+        While the temporary export exists, it counts against your export
+        quotas (active exports, total exports, and export storage). Each
+        call also uses one weekly export dispatch. Deleting the export does
+        not refund the dispatch.
+
         Returns
         -------
         gpd.GeoDataFrame
-            GeoDataFrame with one row per generated feature. Empty if the
-            source data contained nothing within the domain extent.
+            GeoDataFrame with one row per generated feature, in source
+            order. Empty if the source data contained nothing within the
+            domain extent.
 
         Raises
         ------
@@ -608,16 +721,33 @@ class Feature(FeatureModel):
             If the feature no longer exists.
         UnprocessableEntityException
             If the feature is not in "completed" status.
+        QuotaExceededException
+            If creating the export would exceed one of your export quotas.
+        JobFailedError
+            If the export job finished with status "failed".
+        requests.HTTPError
+            If the download of the export file fails.
+        ValueError
+            If the downloaded export contains no Parquet file.
 
         Examples
         --------
         >>> feature.wait()
         >>> gdf = feature.to_geodataframe()
         """
-        data = self.get_data()
-        if not data["features"]:
-            return gpd.GeoDataFrame()
-        return gpd.read_file(json.dumps(data))
+        # Reads through one Parquet export instead of the per-partition
+        # GeoJSON endpoint: each partition request is converted to GeoJSON
+        # on the API's CPU, which took tens of seconds for large crown
+        # features.
+        export = self.export(format="parquet")
+        try:
+            export.wait()
+            with tempfile.TemporaryDirectory() as tmpdir:
+                archive = export.to_file(Path(tmpdir) / "feature.zip")
+                gdf = _read_parquet_archive(archive, Path(tmpdir))
+            return _in_geojson_layout(gdf)
+        finally:
+            export.delete()
 
     def to_json(self) -> str:
         """Serialize the complete Feature object to a JSON string.

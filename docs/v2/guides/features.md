@@ -353,8 +353,9 @@ copy by ID instead, use `ff.get_feature(domain, feature.id)`.
 
 ## Access feature data
 
-The generated geodata is served in partitions. For most workflows,
-retrieve everything at once as a GeoDataFrame:
+For most workflows, retrieve everything at once as a GeoDataFrame.
+`to_geodataframe()` creates a temporary Parquet export of the feature,
+downloads it, reads it with GeoPandas, and deletes the export:
 
 ```python
 gdf = feature.to_geodataframe()
@@ -363,6 +364,11 @@ print(len(gdf))   # 43
 print(gdf.crs)    # EPSG:32611
 ```
 
+!!! warning
+    Each `to_geodataframe()` call uses one weekly export dispatch, and
+    deleting the temporary export does not refund it. While the export
+    exists, it also counts against your export quotas.
+
 Or as a single GeoJSON FeatureCollection:
 
 ```python
@@ -370,8 +376,8 @@ data = feature.get_data()
 print(len(data["features"]))  # 43
 ```
 
-To control retrieval partition by partition (useful for large features),
-read the partition layout first:
+The API also serves the data in partitions. To retrieve the data partition
+by partition, read the partition layout first:
 
 ```python
 metadata = feature.get_data_metadata()
@@ -384,6 +390,20 @@ for index in range(metadata.partition_count):
 
 Data is only available once the feature is `"completed"` — earlier calls
 raise `UnprocessableEntityException`.
+
+## Export a feature
+
+To export a feature to a downloadable file and save it, call `export` with
+a format — `"parquet"` (the stored GeoParquet, zipped; default),
+`"geopackage"`, `"geodatabase"` (zipped), or `"shapefile"` (zipped) — and
+chain the export job's `wait` into `to_file`:
+
+```python
+export = feature.export(format="geopackage")
+export.wait().to_file("roads.gpkg")
+```
+
+For managing exports, see the [Exports guide](exports.md).
 
 ## Update feature properties
 
