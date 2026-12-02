@@ -627,6 +627,10 @@ class TestCreateTreeInventoryWithGdamAllometryRequest:
         assert body["crown_base_height_model"] == {"name": "fia_national_logit_2026"}
         assert body["overwrite"] is True
 
+    def test_seed(self, captured):
+        create_tree_inventory_with_gdam_allometry("domain-id", "inventory-id", seed=42)
+        assert captured["body"]["seed"] == 42
+
 
 class TestFromId:
     def test_success(self, test_domain, completed_tree_inventory):

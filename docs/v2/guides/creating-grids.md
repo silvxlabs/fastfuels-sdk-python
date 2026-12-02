@@ -85,6 +85,11 @@ True
 1
 ```
 
+At 1 m and 2 m, `coverage.coverage_fraction` is the fraction of the domain,
+from 0 to 1, where USGS collected lidar. Cells outside it are nodata, so
+`available=True` with `coverage_fraction=0.4` gives a grid that is about 60%
+nodata. It is `None` at 10 m and 30 m, and when it could not be determined.
+
 `source_resolution_m=1` reads the Seamless 1-Meter DEM, falling back to the
 1 m lidar project tiles where it has none; `source_resolution_m=2` reads those
 lidar project tiles at 2 m. Coverage at 1 m and 2 m is regional, so check it

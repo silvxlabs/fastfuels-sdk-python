@@ -467,6 +467,32 @@ class TestCreateCanopyHeightGridFromNaipChm:
         assert grid.status in (JobStatus.PENDING, JobStatus.RUNNING)
         grid.delete()
 
+    @pytest.mark.parametrize("year, expected", [(None, None), (2021, 2021)])
+    def test_year_in_request(self, monkeypatch, year, expected):
+        captured = {}
+
+        def fake_create(domain_id, *, client, body):
+            captured.update(body=body.to_dict())
+            return Response(
+                status_code=HTTPStatus.CREATED,
+                content=b"",
+                headers={},
+                parsed=Grid(
+                    id="grid-id",
+                    domain_id=domain_id,
+                    status=JobStatus.PENDING,
+                    source=GridSource(),
+                    bands=[],
+                ),
+            )
+
+        monkeypatch.setattr(grids, "ensure_client", lambda: object())
+        monkeypatch.setattr(grids.create_naip_chm, "sync_detailed", fake_create)
+
+        create_canopy_height_grid_from_naip_chm("domain-id", year=year)
+
+        assert captured["body"].get("year") == expected
+
 
 class TestCreateCanopyHeightGridFromPointCloud:
     @staticmethod
@@ -2847,6 +2873,33 @@ class TestCheck3depCoverage:
         check_3dep_coverage("domain-id", resolution_m=2)
 
         assert captured["resolution"] == ThreeDepResolution.VALUE_2
+
+    def test_coverage_fraction_is_returned(self, monkeypatch):
+        def fake_check(domain_id, *, client, resolution):
+            return Response(
+                status_code=HTTPStatus.OK,
+                content=b"",
+                headers={},
+                parsed=ThreeDepTopographyCoverageResponse.from_dict(
+                    {
+                        "resolution": 2,
+                        "available": True,
+                        "coverage_fraction": 0.4,
+                        "tile_count": 1,
+                        "tiles": ["tile.tif"],
+                    }
+                ),
+            )
+
+        monkeypatch.setattr(grids, "ensure_client", lambda: object())
+        monkeypatch.setattr(
+            grids.check_3dep_coverage_endpoint, "sync_detailed", fake_check
+        )
+
+        coverage = check_3dep_coverage("domain-id", resolution_m=2)
+
+        assert coverage.coverage_fraction == 0.4
+        assert "coverage_fraction" not in coverage.additional_properties
 
     def test_source_unavailable_raises(self, monkeypatch):
         body = {
