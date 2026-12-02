@@ -19,9 +19,11 @@ from fastfuels_sdk.v2.exceptions import expect, raise_for_response
 from fastfuels_sdk.v2.client_library.api.grids import (
     apply_grid_modifications as apply_grid_modifications_endpoint,
     check_3dep_coverage as check_3dep_coverage_endpoint,
+    check_landfire_canopy_coverage as check_landfire_canopy_coverage_endpoint,
     check_landfire_fbfm13_coverage as check_landfire_fbfm13_coverage_endpoint,
     check_landfire_fbfm40_coverage as check_landfire_fbfm40_coverage_endpoint,
     check_landfire_fccs_coverage as check_landfire_fccs_coverage_endpoint,
+    check_naip_chm_coverage as check_naip_chm_coverage_endpoint,
     create_3dep_topography,
     create_compose_grid,
     create_duet_grid,
@@ -149,6 +151,7 @@ from fastfuels_sdk.v2.client_library.models import (
     LeafluxBand,
     ListGridsResponse,
     MetaCHMVersion,
+    NaipChmCoverageResponse,
     NonBurnableFuelModel,
     RelativeElevation,
     ResampleDomainTarget,
@@ -203,6 +206,8 @@ __all__ = [
     "check_landfire_fbfm40_coverage",
     "check_landfire_fbfm13_coverage",
     "check_landfire_fccs_coverage",
+    "check_landfire_canopy_coverage",
+    "check_naip_chm_coverage",
 ]
 
 
@@ -3599,6 +3604,70 @@ def check_landfire_fccs_coverage(domain) -> LandfireCoverageResponse:
         ready-made create-request links.
     """
     response = check_landfire_fccs_coverage_endpoint.sync_detailed(
+        _domain_id(domain),
+        client=ensure_client(),
+    )
+    return expect(response)
+
+
+def check_landfire_canopy_coverage(domain) -> LandfireCoverageResponse:
+    """Check LANDFIRE canopy release coverage for a domain.
+
+    Use it before :func:`create_canopy_fuel_grid_from_landfire`.
+
+    Parameters
+    ----------
+    domain : Domain or str
+        The domain (or its id) to check.
+
+    Returns
+    -------
+    LandfireCoverageResponse
+        Per-release coverage, the latest fully-covering release, and
+        ready-made create-request links.
+    """
+    response = check_landfire_canopy_coverage_endpoint.sync_detailed(
+        _domain_id(domain),
+        client=ensure_client(),
+    )
+    return expect(response)
+
+
+def check_naip_chm_coverage(domain) -> NaipChmCoverageResponse:
+    """Check NAIP CHM year coverage for a domain.
+
+    Use it to choose ``year`` for :func:`create_canopy_height_grid_from_naip_chm`.
+    NAIP imagery is flown state by state, so the years that cover a domain
+    depend on where it is.
+
+    Parameters
+    ----------
+    domain : Domain or str
+        The domain (or its id) to check.
+
+    Returns
+    -------
+    NaipChmCoverageResponse
+        ``years`` lists every NAIP year in the dataset, newest first. Each
+        entry has ``year``, ``coverage`` (``full``, ``partial``, or ``none``),
+        and ``percent``, the share of the domain the year covers. A ``partial``
+        year can be used, and leaves the uncovered part of the domain nodata.
+        ``links.create`` is a ready-made create request for each usable year,
+        and ``None`` for a ``none`` year. ``default`` is the year a create
+        request without ``year`` uses: the latest year that fully covers the
+        domain, or ``None`` when no single year does.
+
+    Examples
+    --------
+    >>> import fastfuels_sdk.v2 as ff
+    >>> coverage = ff.grids.check_naip_chm_coverage(domain)
+    >>> for y in coverage.years:
+    ...     print(y.year, y.coverage.value, y.percent)
+    >>> grid = ff.grids.create_canopy_height_grid_from_naip_chm(
+    ...     domain, year=coverage.default
+    ... )
+    """
+    response = check_naip_chm_coverage_endpoint.sync_detailed(
         _domain_id(domain),
         client=ensure_client(),
     )

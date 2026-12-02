@@ -26,6 +26,8 @@ from fastfuels_sdk.v2.grids import (
     _fill_for,
     _opt,
     check_3dep_coverage,
+    check_landfire_canopy_coverage,
+    check_naip_chm_coverage,
     create_canopy_fuel_grid_from_inventory,
     create_canopy_fuel_grid_from_landfire,
     create_canopy_height_grid_from_meta,
@@ -91,6 +93,7 @@ from fastfuels_sdk.v2.client_library.models import (
     ResampleNativeTarget,
     ResamplingMethod,
     ThreeDepResolution,
+    NaipChmCoverageResponse,
     ThreeDepTopographyCoverageResponse,
     TopographyBand,
     UploadBandDefinition,
@@ -2928,6 +2931,82 @@ class TestCheck3depCoverage:
 
         assert exc_info.value.source == "usgs_tnm"
         assert exc_info.value.message == "The USGS National Map did not respond."
+
+
+class TestCheckLandfireCanopyCoverage:
+    def test_returns_parsed_response(self, monkeypatch):
+        captured = {}
+        parsed = object()
+
+        def fake_check(domain_id, *, client):
+            captured["domain_id"] = domain_id
+            return Response(
+                status_code=HTTPStatus.OK,
+                content=b"",
+                headers={},
+                parsed=parsed,
+            )
+
+        monkeypatch.setattr(grids, "ensure_client", lambda: object())
+        monkeypatch.setattr(
+            grids.check_landfire_canopy_coverage_endpoint, "sync_detailed", fake_check
+        )
+
+        assert check_landfire_canopy_coverage("domain-id") is parsed
+        assert captured["domain_id"] == "domain-id"
+
+
+class TestCheckNaipChmCoverage:
+    def test_returns_parsed_response(self, monkeypatch):
+        captured = {}
+        parsed = NaipChmCoverageResponse.from_dict(
+            {
+                "product": "naip",
+                "default": 2023,
+                "years": [
+                    {
+                        "year": 2023,
+                        "coverage": "full",
+                        "percent": 100.0,
+                        "links": {
+                            "create": {
+                                "href": "/v2/domains/domain-id/grids/canopy/naip",
+                                "method": "POST",
+                                "body": {"year": 2023},
+                            }
+                        },
+                    },
+                    {
+                        "year": 2021,
+                        "coverage": "none",
+                        "percent": 0.0,
+                        "links": {"create": None},
+                    },
+                ],
+            }
+        )
+
+        def fake_check(domain_id, *, client):
+            captured["domain_id"] = domain_id
+            return Response(
+                status_code=HTTPStatus.OK,
+                content=b"",
+                headers={},
+                parsed=parsed,
+            )
+
+        monkeypatch.setattr(grids, "ensure_client", lambda: object())
+        monkeypatch.setattr(
+            grids.check_naip_chm_coverage_endpoint, "sync_detailed", fake_check
+        )
+
+        coverage = check_naip_chm_coverage("domain-id")
+
+        assert captured["domain_id"] == "domain-id"
+        assert coverage is parsed
+        assert coverage.default == 2023
+        assert [y.year for y in coverage.years] == [2023, 2021]
+        assert coverage.years[0].links.create.body.to_dict() == {"year": 2023}
 
 
 class TestGridAttributions:
