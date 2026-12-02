@@ -18,6 +18,8 @@ from fastfuels_sdk.v2.features import (
     concatenate_water_features,
     create_building_feature_from_geodataframe,
     create_building_feature_from_geojson,
+    create_disturbance_feature_from_geodataframe,
+    create_disturbance_feature_from_geojson,
     create_building_feature_from_overture,
     create_crown_feature_from_chm,
     create_layerset_feature_from_geodataframe,
@@ -536,6 +538,88 @@ class TestUploadAndConcatenateRequests:
         assert body["tags"] == ["t"]
         assert body["extent_buffer_m"] == 5
         assert body["features"][0]["properties"] == {"depth": 1.5}
+
+    @pytest.fixture
+    def disturbance_captured(self, monkeypatch):
+        captured = {}
+
+        def fake(domain_id, *, client, body):
+            captured.update(domain_id=domain_id, body=body.to_dict())
+            return Response(
+                status_code=HTTPStatus.CREATED,
+                content=b"",
+                headers={},
+                parsed=Feature.from_dict(
+                    _uploaded_feature_payload("disturbance", "geojson", domain_id)
+                ),
+            )
+
+        monkeypatch.setattr("fastfuels_sdk.v2.features.ensure_client", lambda: object())
+        monkeypatch.setattr(
+            "fastfuels_sdk.v2.features.create_geojson_disturbance_feature.sync_detailed",
+            fake,
+        )
+        return captured
+
+    def test_disturbance_geojson_body(self, disturbance_captured):
+        geojson = {
+            "type": "FeatureCollection",
+            "crs": {"type": "name", "properties": {"name": "EPSG:5070"}},
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": json.loads(
+                        json.dumps(box(0, 0, 10, 10).__geo_interface__)
+                    ),
+                    "properties": {
+                        "fdist": 111,
+                        "name": "Test Fire",
+                        "type": "wildfire",
+                        "year": 2025,
+                        "severity": "high",
+                    },
+                }
+            ],
+        }
+        feature = create_disturbance_feature_from_geojson(
+            SimpleNamespace(id="domain-obj"),
+            geojson,
+            name="fires",
+            tags=["t"],
+            extent_buffer_m=5,
+        )
+
+        assert feature.type_ == FeatureType.DISTURBANCE
+        body = disturbance_captured["body"]
+        assert disturbance_captured["domain_id"] == "domain-obj"
+        assert body["crs"] == {"type": "name", "properties": {"name": "EPSG:5070"}}
+        assert body["name"] == "fires"
+        assert body["tags"] == ["t"]
+        assert body["extent_buffer_m"] == 5
+        assert body["features"][0]["properties"] == {
+            "fdist": 111,
+            "name": "Test Fire",
+            "type": "wildfire",
+            "year": 2025,
+            "severity": "high",
+        }
+
+    def test_disturbance_geodataframe_columns_become_properties(
+        self, disturbance_captured
+    ):
+        gdf = gpd.GeoDataFrame(
+            {"fdist": [111, 232], "year": [2025, 2021]},
+            geometry=[box(0, 0, 10, 10), box(20, 20, 30, 30)],
+            crs="EPSG:32611",
+        )
+        create_disturbance_feature_from_geodataframe("domain-id", gdf)
+
+        body = disturbance_captured["body"]
+        assert body["crs"] == {"type": "name", "properties": {"name": "EPSG:32611"}}
+        assert [f["properties"] for f in body["features"]] == [
+            {"fdist": 111, "year": 2025},
+            {"fdist": 232, "year": 2021},
+        ]
 
     def test_concatenate_accepts_features_and_ids(self, captured):
         first = Feature.from_dict(_uploaded_feature_payload("road", "geojson"))
