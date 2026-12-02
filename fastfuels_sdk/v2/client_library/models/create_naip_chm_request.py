@@ -47,6 +47,11 @@ class CreateNaipChmRequest:
                 alignment target. Default `target="domain"` anchors output cells to the domain origin so cross-source
                 composition works by construction. `target="native"` preserves the source pixel anchor. `target="grid"` aligns
                 to an existing grid by id.
+            year (int | None | Unset): NAIP year to build the grid from. Omit it to use the latest year that fully covers
+                the domain; if no single year does, each part of the domain uses the latest year available there. With a year,
+                only that year's tiles are used: parts of the domain it doesn't cover are nodata, and a year that covers none of
+                the domain is rejected with 422. `GET /domains/{domain_id}/grids/canopy/naip/coverage` lists each year's
+                coverage of the domain.
     """
 
     name: str | Unset = ""
@@ -60,6 +65,7 @@ class CreateNaipChmRequest:
         | GridAlignmentNativeTarget
         | Unset
     ) = UNSET
+    year: int | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -93,6 +99,12 @@ class CreateNaipChmRequest:
         else:
             alignment = self.alignment.to_dict()
 
+        year: int | None | Unset
+        if isinstance(self.year, Unset):
+            year = UNSET
+        else:
+            year = self.year
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -108,6 +120,8 @@ class CreateNaipChmRequest:
             field_dict["extent_buffer_cells"] = extent_buffer_cells
         if alignment is not UNSET:
             field_dict["alignment"] = alignment
+        if year is not UNSET:
+            field_dict["year"] = year
 
         return field_dict
 
@@ -170,6 +184,15 @@ class CreateNaipChmRequest:
 
         alignment = _parse_alignment(d.pop("alignment", UNSET))
 
+        def _parse_year(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        year = _parse_year(d.pop("year", UNSET))
+
         create_naip_chm_request = cls(
             name=name,
             description=description,
@@ -177,6 +200,7 @@ class CreateNaipChmRequest:
             modifications=modifications,
             extent_buffer_cells=extent_buffer_cells,
             alignment=alignment,
+            year=year,
         )
 
         create_naip_chm_request.additional_properties = d

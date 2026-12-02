@@ -31,10 +31,10 @@ from fastfuels_sdk.v2.client_library.models import (
     JobStatus,
     ListPointCloudsResponse,
     PointCloudDataMetadata,
-    PointCloudThreeDepCoverageResponse,
     PointCloudSortField,
     PointCloudType,
     SortOrder,
+    ThreeDepPointCloudCoverageResponse,
     UpdatePointCloudRequestBody,
 )
 from fastfuels_sdk.v2.client_library.types import UNSET, Response
@@ -140,7 +140,8 @@ class PointCloud(PointCloudModel):
     summary : PointCloudSummary, optional
         Summary statistics of the points; populated when the job completes.
     error : JobError, optional
-        Error details if the job failed.
+        Error details if the job failed. ``error.retryable`` is ``True`` when
+        an outside data source failed, so the same request can succeed later.
     tags : List[str], optional
         User-defined tags for organization.
     created_on : datetime
@@ -553,7 +554,7 @@ class PointCloud(PointCloudModel):
 # ---------------------------------------------------------------------------
 
 
-def check_3dep_coverage(domain) -> PointCloudThreeDepCoverageResponse:
+def check_3dep_coverage(domain) -> ThreeDepPointCloudCoverageResponse:
     """Check USGS 3DEP LiDAR coverage before creating a point cloud.
 
     Parameters
@@ -563,7 +564,7 @@ def check_3dep_coverage(domain) -> PointCloudThreeDepCoverageResponse:
 
     Returns
     -------
-    PointCloudThreeDepCoverageResponse
+    ThreeDepPointCloudCoverageResponse
         Availability, coverage fraction, estimated point count and budget,
         and the contributing acquisitions.
     """

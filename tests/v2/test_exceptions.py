@@ -6,9 +6,18 @@ from http import HTTPStatus
 
 import pytest
 
-from fastfuels_sdk.v2.client_library.models import QuotaExceededDetail
+from fastfuels_sdk.v2.client_library.models import (
+    OutsideSource,
+    QuotaExceededDetail,
+    SourceUnavailableDetail,
+)
 from fastfuels_sdk.v2.client_library.types import Response
-from fastfuels_sdk.v2.exceptions import QuotaExceededException, expect
+from fastfuels_sdk.v2.exceptions import (
+    QuotaExceededException,
+    ServiceException,
+    SourceUnavailableException,
+    expect,
+)
 
 
 def _quota_response(detail, *, parsed=True, retry_after=None):
@@ -81,3 +90,79 @@ def test_generated_quota_parser_accepts_fastapi_detail_envelope():
 
     assert detail.quota == "max_grids"
     assert detail.message == "Grid quota reached."
+
+
+SOURCE_UNAVAILABLE_BODY = {
+    "detail": {
+        "code": "SOURCE_UNAVAILABLE",
+        "source": "usgs_3dep_lidar_index",
+        "message": "The USGS 3DEP lidar index did not respond. Try again shortly.",
+    }
+}
+
+
+def _service_unavailable_response(content: bytes, parsed=None):
+    return Response(
+        status_code=HTTPStatus.SERVICE_UNAVAILABLE,
+        content=content,
+        headers={},
+        parsed=parsed,
+    )
+
+
+def test_source_unavailable_exception_exposes_structured_detail():
+    response = _service_unavailable_response(
+        json.dumps(SOURCE_UNAVAILABLE_BODY).encode()
+    )
+
+    with pytest.raises(SourceUnavailableException) as exc_info:
+        expect(response)
+
+    error = exc_info.value
+    assert isinstance(error, ServiceException)
+    assert error.status_code == HTTPStatus.SERVICE_UNAVAILABLE
+    assert isinstance(error.detail, SourceUnavailableDetail)
+    assert error.code == "SOURCE_UNAVAILABLE"
+    assert error.source == OutsideSource.USGS_3DEP_LIDAR_INDEX
+    assert error.source == "usgs_3dep_lidar_index"
+    assert error.message.startswith("The USGS 3DEP lidar index")
+    assert str(error) == (
+        "(503) The USGS 3DEP lidar index did not respond. Try again shortly."
+    )
+
+
+def test_source_unavailable_exception_accepts_unknown_source():
+    body = {"detail": {**SOURCE_UNAVAILABLE_BODY["detail"], "source": "new_source"}}
+
+    with pytest.raises(SourceUnavailableException) as exc_info:
+        expect(_service_unavailable_response(json.dumps(body).encode()))
+
+    assert exc_info.value.source == "new_source"
+
+
+def test_generated_source_parser_accepts_fastapi_detail_envelope():
+    detail = SourceUnavailableDetail.from_dict(SOURCE_UNAVAILABLE_BODY)
+
+    assert detail.code == "SOURCE_UNAVAILABLE"
+    assert detail.source == OutsideSource.USGS_3DEP_LIDAR_INDEX
+
+
+def test_generated_source_parser_tolerates_other_503_bodies():
+    assert SourceUnavailableDetail.from_dict({"detail": "Service Unavailable"}) is None
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b'{"detail": "Service Unavailable"}',
+        b'{"detail": {"code": "OTHER", "source": "lfps", "message": "x"}}',
+        b"<html>Service Unavailable</html>",
+        b"",
+    ],
+)
+def test_other_503_raises_plain_service_exception(content):
+    with pytest.raises(ServiceException) as exc_info:
+        expect(_service_unavailable_response(content))
+
+    assert type(exc_info.value) is ServiceException
+    assert exc_info.value.status_code == HTTPStatus.SERVICE_UNAVAILABLE

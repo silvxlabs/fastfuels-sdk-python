@@ -91,13 +91,14 @@ from fastfuels_sdk.v2.client_library.models import (
     ResampleNativeTarget,
     ResamplingMethod,
     ThreeDepResolution,
+    ThreeDepTopographyCoverageResponse,
     TopographyBand,
-    TopographyThreeDepCoverageResponse,
     UploadBandDefinition,
 )
 from fastfuels_sdk.v2.client_library.types import UNSET, Response
 from fastfuels_sdk.v2.exceptions import (
     NotFoundException,
+    SourceUnavailableException,
     UnprocessableEntityException,
     expect,
 )
@@ -2812,9 +2813,10 @@ class TestCheck3depCoverage:
         assert coverage.tile_count >= 1
 
     def test_coverage_2m(self, lidar_project_domain):
-        coverage = check_3dep_coverage(lidar_project_domain, resolution_m=2)
-        if coverage.available is None:
-            pytest.skip(f"3DEP coverage unknown: {coverage.unavailable_reason}")
+        try:
+            coverage = check_3dep_coverage(lidar_project_domain, resolution_m=2)
+        except SourceUnavailableException as exc:
+            pytest.skip(f"USGS source {exc.source} unavailable: {exc.message}")
         assert coverage.resolution == ThreeDepResolution.VALUE_2
         assert coverage.available is True
         assert coverage.tile_count >= 1
@@ -2829,7 +2831,7 @@ class TestCheck3depCoverage:
                 status_code=HTTPStatus.OK,
                 content=b"",
                 headers={},
-                parsed=TopographyThreeDepCoverageResponse(
+                parsed=ThreeDepTopographyCoverageResponse(
                     resolution=resolution,
                     available=True,
                     tile_count=1,
@@ -2846,19 +2848,33 @@ class TestCheck3depCoverage:
 
         assert captured["resolution"] == ThreeDepResolution.VALUE_2
 
-    def test_unknown_coverage_parses(self):
-        coverage = TopographyThreeDepCoverageResponse.from_dict(
-            {
-                "resolution": 2,
-                "available": None,
-                "tile_count": 0,
-                "tiles": [],
-                "acquisition_dates": None,
-                "unavailable_reason": "The USGS National Map search did not respond.",
+    def test_source_unavailable_raises(self, monkeypatch):
+        body = {
+            "detail": {
+                "code": "SOURCE_UNAVAILABLE",
+                "source": "usgs_tnm",
+                "message": "The USGS National Map did not respond.",
             }
+        }
+
+        def fake_check(domain_id, *, client, resolution):
+            return Response(
+                status_code=HTTPStatus.SERVICE_UNAVAILABLE,
+                content=json.dumps(body).encode(),
+                headers={},
+                parsed=None,
+            )
+
+        monkeypatch.setattr(grids, "ensure_client", lambda: object())
+        monkeypatch.setattr(
+            grids.check_3dep_coverage_endpoint, "sync_detailed", fake_check
         )
-        assert coverage.available is None
-        assert coverage.unavailable_reason.startswith("The USGS National Map")
+
+        with pytest.raises(SourceUnavailableException) as exc_info:
+            check_3dep_coverage("domain-id", resolution_m=2)
+
+        assert exc_info.value.source == "usgs_tnm"
+        assert exc_info.value.message == "The USGS National Map did not respond."
 
 
 class TestGridAttributions:

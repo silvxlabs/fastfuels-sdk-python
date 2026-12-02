@@ -80,10 +80,20 @@ def sync_detailed(
 
      # Create NAIP CHM Grid
 
-    Creates a grid with canopy height data from the NAIP high-resolution
-    canopy height model at ~0.6m resolution (CONUS).
+    Creates a grid with canopy height data from the NAIP-CHM v1 canopy height
+    model at ~0.6m resolution (CONUS), derived from NAIP aerial imagery.
+
+    NAIP imagery is flown state by state, so the years available differ across
+    the country and some places have several. Use
+    `GET /domains/{domain_id}/grids/canopy/naip/coverage` to see which years
+    cover this domain.
 
     ## Request Body
+    - **year**: (optional) NAIP year to use. Omit it to use the latest year
+      that fully covers the domain; if no single year does, each part of the
+      domain uses the latest year available there. With a year, parts of the
+      domain it doesn't cover are nodata, and a year that covers none of the
+      domain is rejected with 422.
     - **name**: (optional) Name for the grid.
     - **description**: (optional) Description.
     - **tags**: (optional) Tags for organizing grids.
@@ -130,10 +140,20 @@ def sync(
 
      # Create NAIP CHM Grid
 
-    Creates a grid with canopy height data from the NAIP high-resolution
-    canopy height model at ~0.6m resolution (CONUS).
+    Creates a grid with canopy height data from the NAIP-CHM v1 canopy height
+    model at ~0.6m resolution (CONUS), derived from NAIP aerial imagery.
+
+    NAIP imagery is flown state by state, so the years available differ across
+    the country and some places have several. Use
+    `GET /domains/{domain_id}/grids/canopy/naip/coverage` to see which years
+    cover this domain.
 
     ## Request Body
+    - **year**: (optional) NAIP year to use. Omit it to use the latest year
+      that fully covers the domain; if no single year does, each part of the
+      domain uses the latest year available there. With a year, parts of the
+      domain it doesn't cover are nodata, and a year that covers none of the
+      domain is rejected with 422.
     - **name**: (optional) Name for the grid.
     - **description**: (optional) Description.
     - **tags**: (optional) Tags for organizing grids.
@@ -175,10 +195,20 @@ async def asyncio_detailed(
 
      # Create NAIP CHM Grid
 
-    Creates a grid with canopy height data from the NAIP high-resolution
-    canopy height model at ~0.6m resolution (CONUS).
+    Creates a grid with canopy height data from the NAIP-CHM v1 canopy height
+    model at ~0.6m resolution (CONUS), derived from NAIP aerial imagery.
+
+    NAIP imagery is flown state by state, so the years available differ across
+    the country and some places have several. Use
+    `GET /domains/{domain_id}/grids/canopy/naip/coverage` to see which years
+    cover this domain.
 
     ## Request Body
+    - **year**: (optional) NAIP year to use. Omit it to use the latest year
+      that fully covers the domain; if no single year does, each part of the
+      domain uses the latest year available there. With a year, parts of the
+      domain it doesn't cover are nodata, and a year that covers none of the
+      domain is rejected with 422.
     - **name**: (optional) Name for the grid.
     - **description**: (optional) Description.
     - **tags**: (optional) Tags for organizing grids.
@@ -223,10 +253,20 @@ async def asyncio(
 
      # Create NAIP CHM Grid
 
-    Creates a grid with canopy height data from the NAIP high-resolution
-    canopy height model at ~0.6m resolution (CONUS).
+    Creates a grid with canopy height data from the NAIP-CHM v1 canopy height
+    model at ~0.6m resolution (CONUS), derived from NAIP aerial imagery.
+
+    NAIP imagery is flown state by state, so the years available differ across
+    the country and some places have several. Use
+    `GET /domains/{domain_id}/grids/canopy/naip/coverage` to see which years
+    cover this domain.
 
     ## Request Body
+    - **year**: (optional) NAIP year to use. Omit it to use the latest year
+      that fully covers the domain; if no single year does, each part of the
+      domain uses the latest year available there. With a year, parts of the
+      domain it doesn't cover are nodata, and a year that covers none of the
+      domain is rejected with 422.
     - **name**: (optional) Name for the grid.
     - **description**: (optional) Description.
     - **tags**: (optional) Tags for organizing grids.

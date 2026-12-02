@@ -12,6 +12,7 @@ from ...models.create_three_dep_point_cloud_request import (
 from ...models.http_validation_error import HTTPValidationError
 from ...models.point_cloud import PointCloud
 from ...models.quota_exceeded_detail import QuotaExceededDetail
+from ...models.source_unavailable_detail import SourceUnavailableDetail
 from ...types import Response
 
 
@@ -39,7 +40,13 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> HTTPValidationError | PointCloud | QuotaExceededDetail | None:
+) -> (
+    HTTPValidationError
+    | PointCloud
+    | QuotaExceededDetail
+    | SourceUnavailableDetail
+    | None
+):
     if response.status_code == 201:
         response_201 = PointCloud.from_dict(response.json())
 
@@ -55,6 +62,11 @@ def _parse_response(
 
         return response_429
 
+    if response.status_code == 503:
+        response_503 = SourceUnavailableDetail.from_dict(response.json())
+
+        return response_503
+
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
     else:
@@ -63,7 +75,9 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[HTTPValidationError | PointCloud | QuotaExceededDetail]:
+) -> Response[
+    HTTPValidationError | PointCloud | QuotaExceededDetail | SourceUnavailableDetail
+]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -77,7 +91,9 @@ def sync_detailed(
     *,
     client: AuthenticatedClient,
     body: CreateThreeDepPointCloudRequest,
-) -> Response[HTTPValidationError | PointCloud | QuotaExceededDetail]:
+) -> Response[
+    HTTPValidationError | PointCloud | QuotaExceededDetail | SourceUnavailableDetail
+]:
     """Create a point cloud from USGS 3DEP
 
      # Create a Point Cloud from USGS 3DEP
@@ -133,7 +149,9 @@ def sync_detailed(
     - **422**: No 3DEP lidar covers this domain, or a pinned acquisition is
       unknown or does not overlap the domain.
     - **429**: A quota was exceeded.
-    - **503**: The USGS 3DEP catalog is temporarily unreachable.
+    - **503**: The USGS 3DEP catalog did not respond (`detail.code` is
+      `SOURCE_UNAVAILABLE`). Nothing was created, so it is safe to send the
+      same request again later.
 
     Args:
         domain_id (str):
@@ -145,7 +163,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[HTTPValidationError | PointCloud | QuotaExceededDetail]
+        Response[HTTPValidationError | PointCloud | QuotaExceededDetail | SourceUnavailableDetail]
     """
 
     kwargs = _get_kwargs(
@@ -165,7 +183,13 @@ def sync(
     *,
     client: AuthenticatedClient,
     body: CreateThreeDepPointCloudRequest,
-) -> HTTPValidationError | PointCloud | QuotaExceededDetail | None:
+) -> (
+    HTTPValidationError
+    | PointCloud
+    | QuotaExceededDetail
+    | SourceUnavailableDetail
+    | None
+):
     """Create a point cloud from USGS 3DEP
 
      # Create a Point Cloud from USGS 3DEP
@@ -221,7 +245,9 @@ def sync(
     - **422**: No 3DEP lidar covers this domain, or a pinned acquisition is
       unknown or does not overlap the domain.
     - **429**: A quota was exceeded.
-    - **503**: The USGS 3DEP catalog is temporarily unreachable.
+    - **503**: The USGS 3DEP catalog did not respond (`detail.code` is
+      `SOURCE_UNAVAILABLE`). Nothing was created, so it is safe to send the
+      same request again later.
 
     Args:
         domain_id (str):
@@ -233,7 +259,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        HTTPValidationError | PointCloud | QuotaExceededDetail
+        HTTPValidationError | PointCloud | QuotaExceededDetail | SourceUnavailableDetail
     """
 
     return sync_detailed(
@@ -248,7 +274,9 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient,
     body: CreateThreeDepPointCloudRequest,
-) -> Response[HTTPValidationError | PointCloud | QuotaExceededDetail]:
+) -> Response[
+    HTTPValidationError | PointCloud | QuotaExceededDetail | SourceUnavailableDetail
+]:
     """Create a point cloud from USGS 3DEP
 
      # Create a Point Cloud from USGS 3DEP
@@ -304,7 +332,9 @@ async def asyncio_detailed(
     - **422**: No 3DEP lidar covers this domain, or a pinned acquisition is
       unknown or does not overlap the domain.
     - **429**: A quota was exceeded.
-    - **503**: The USGS 3DEP catalog is temporarily unreachable.
+    - **503**: The USGS 3DEP catalog did not respond (`detail.code` is
+      `SOURCE_UNAVAILABLE`). Nothing was created, so it is safe to send the
+      same request again later.
 
     Args:
         domain_id (str):
@@ -316,7 +346,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[HTTPValidationError | PointCloud | QuotaExceededDetail]
+        Response[HTTPValidationError | PointCloud | QuotaExceededDetail | SourceUnavailableDetail]
     """
 
     kwargs = _get_kwargs(
@@ -334,7 +364,13 @@ async def asyncio(
     *,
     client: AuthenticatedClient,
     body: CreateThreeDepPointCloudRequest,
-) -> HTTPValidationError | PointCloud | QuotaExceededDetail | None:
+) -> (
+    HTTPValidationError
+    | PointCloud
+    | QuotaExceededDetail
+    | SourceUnavailableDetail
+    | None
+):
     """Create a point cloud from USGS 3DEP
 
      # Create a Point Cloud from USGS 3DEP
@@ -390,7 +426,9 @@ async def asyncio(
     - **422**: No 3DEP lidar covers this domain, or a pinned acquisition is
       unknown or does not overlap the domain.
     - **429**: A quota was exceeded.
-    - **503**: The USGS 3DEP catalog is temporarily unreachable.
+    - **503**: The USGS 3DEP catalog did not respond (`detail.code` is
+      `SOURCE_UNAVAILABLE`). Nothing was created, so it is safe to send the
+      same request again later.
 
     Args:
         domain_id (str):
@@ -402,7 +440,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        HTTPValidationError | PointCloud | QuotaExceededDetail
+        HTTPValidationError | PointCloud | QuotaExceededDetail | SourceUnavailableDetail
     """
 
     return (

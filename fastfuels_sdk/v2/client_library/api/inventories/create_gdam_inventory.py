@@ -119,6 +119,9 @@ def sync_detailed(
       other than ``gdam``, overwriting ``crown_ratio`` without
       ``crown_base_height`` leaves crown bases that no longer match the new
       crown ratios.
+    - **seed**: (optional) Random seed for reproducibility. Generated randomly
+      if omitted. The same seed, source and request give the same trees under
+      the same GDAM model version.
     - **crown_base_height_model**: (optional) The model that gives
       ``crown_base_height``, selected by ``name``. Defaults to
       ``{\"name\": \"gdam\"}``: GDAM predicts it with the other columns. The other
@@ -152,9 +155,11 @@ def sync_detailed(
     ## Source
 
     The created inventory's ``source`` records ``impute_columns``,
-    ``overwrite``, ``crown_base_height_model`` and ``conditioned_columns`` (the
-    source columns GDAM conditioned on, including ``crown_base_height`` when
-    the ``gdam`` model was sent it).
+    ``overwrite``, ``seed``, ``crown_base_height_model`` and
+    ``conditioned_columns`` (the source columns GDAM conditioned on, including
+    ``crown_base_height`` when the ``gdam`` model was sent it). On completion it
+    also records ``gdam_model``, the GDAM model name and version that made the
+    predictions.
 
     ## Response
 
@@ -236,6 +241,9 @@ def sync(
       other than ``gdam``, overwriting ``crown_ratio`` without
       ``crown_base_height`` leaves crown bases that no longer match the new
       crown ratios.
+    - **seed**: (optional) Random seed for reproducibility. Generated randomly
+      if omitted. The same seed, source and request give the same trees under
+      the same GDAM model version.
     - **crown_base_height_model**: (optional) The model that gives
       ``crown_base_height``, selected by ``name``. Defaults to
       ``{\"name\": \"gdam\"}``: GDAM predicts it with the other columns. The other
@@ -269,9 +277,11 @@ def sync(
     ## Source
 
     The created inventory's ``source`` records ``impute_columns``,
-    ``overwrite``, ``crown_base_height_model`` and ``conditioned_columns`` (the
-    source columns GDAM conditioned on, including ``crown_base_height`` when
-    the ``gdam`` model was sent it).
+    ``overwrite``, ``seed``, ``crown_base_height_model`` and
+    ``conditioned_columns`` (the source columns GDAM conditioned on, including
+    ``crown_base_height`` when the ``gdam`` model was sent it). On completion it
+    also records ``gdam_model``, the GDAM model name and version that made the
+    predictions.
 
     ## Response
 
@@ -348,6 +358,9 @@ async def asyncio_detailed(
       other than ``gdam``, overwriting ``crown_ratio`` without
       ``crown_base_height`` leaves crown bases that no longer match the new
       crown ratios.
+    - **seed**: (optional) Random seed for reproducibility. Generated randomly
+      if omitted. The same seed, source and request give the same trees under
+      the same GDAM model version.
     - **crown_base_height_model**: (optional) The model that gives
       ``crown_base_height``, selected by ``name``. Defaults to
       ``{\"name\": \"gdam\"}``: GDAM predicts it with the other columns. The other
@@ -381,9 +394,11 @@ async def asyncio_detailed(
     ## Source
 
     The created inventory's ``source`` records ``impute_columns``,
-    ``overwrite``, ``crown_base_height_model`` and ``conditioned_columns`` (the
-    source columns GDAM conditioned on, including ``crown_base_height`` when
-    the ``gdam`` model was sent it).
+    ``overwrite``, ``seed``, ``crown_base_height_model`` and
+    ``conditioned_columns`` (the source columns GDAM conditioned on, including
+    ``crown_base_height`` when the ``gdam`` model was sent it). On completion it
+    also records ``gdam_model``, the GDAM model name and version that made the
+    predictions.
 
     ## Response
 
@@ -463,6 +478,9 @@ async def asyncio(
       other than ``gdam``, overwriting ``crown_ratio`` without
       ``crown_base_height`` leaves crown bases that no longer match the new
       crown ratios.
+    - **seed**: (optional) Random seed for reproducibility. Generated randomly
+      if omitted. The same seed, source and request give the same trees under
+      the same GDAM model version.
     - **crown_base_height_model**: (optional) The model that gives
       ``crown_base_height``, selected by ``name``. Defaults to
       ``{\"name\": \"gdam\"}``: GDAM predicts it with the other columns. The other
@@ -496,9 +514,11 @@ async def asyncio(
     ## Source
 
     The created inventory's ``source`` records ``impute_columns``,
-    ``overwrite``, ``crown_base_height_model`` and ``conditioned_columns`` (the
-    source columns GDAM conditioned on, including ``crown_base_height`` when
-    the ``gdam`` model was sent it).
+    ``overwrite``, ``seed``, ``crown_base_height_model`` and
+    ``conditioned_columns`` (the source columns GDAM conditioned on, including
+    ``crown_base_height`` when the ``gdam`` model was sent it). On completion it
+    also records ``gdam_model``, the GDAM model name and version that made the
+    predictions.
 
     ## Response
 

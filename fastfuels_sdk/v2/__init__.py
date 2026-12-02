@@ -27,7 +27,12 @@ from fastfuels_sdk.v2 import (
     point_clouds,
 )
 from fastfuels_sdk.v2._jobs import JobFailedError, wait_all
-from fastfuels_sdk.v2.api import get_quotas, get_usage, set_api_key
+from fastfuels_sdk.v2.api import (
+    get_quotas,
+    get_usage,
+    set_api_key,
+    set_source_unavailable_retries,
+)
 from fastfuels_sdk.v2.calibrations import duet_calibration
 from fastfuels_sdk.v2.domains import Domain, list_domains, reproject_geojson
 from fastfuels_sdk.v2.exports import Export, get_export, list_exports
@@ -62,6 +67,7 @@ __all__ = [
     "point_clouds",
     # Configuration
     "set_api_key",
+    "set_source_unavailable_retries",
     # Quotas and usage
     "get_quotas",
     "get_usage",

@@ -156,8 +156,8 @@ from fastfuels_sdk.v2.client_library.models import (
     ResamplingMethod,
     SortOrder,
     ThreeDepResolution,
+    ThreeDepTopographyCoverageResponse,
     TopographyBand,
-    TopographyThreeDepCoverageResponse,
     TreeMapBand,
     TreeMapVersion,
     UniformBand,
@@ -549,7 +549,8 @@ class Grid(GridModel):
     georeference : Georeference or Georeference3D, optional
         Spatial reference of the data; populated when the job completes.
     error : JobError, optional
-        Error details if the job failed.
+        Error details if the job failed. ``error.retryable`` is ``True`` when
+        an outside data source failed, so the same request can succeed later.
     chunks : Chunks, optional
         Chunk layout; populated when processing completes.
     tags : List[str], optional
@@ -3480,7 +3481,7 @@ def get_grid(domain, grid_id: str) -> Grid:
 
 def check_3dep_coverage(
     domain, resolution_m: Optional[int] = None
-) -> TopographyThreeDepCoverageResponse:
+) -> ThreeDepTopographyCoverageResponse:
     """Check USGS 3DEP tile coverage for a domain before creating a grid.
 
     Parameters
@@ -3494,22 +3495,31 @@ def check_3dep_coverage(
 
     Returns
     -------
-    TopographyThreeDepCoverageResponse
-        Tile availability, count, URLs, and (for 1 m and 2 m) acquisition
-        dates. ``available`` is ``True`` or ``False``, or ``None`` when the
-        USGS National Map search did not respond and coverage is unknown;
-        ``unavailable_reason`` then says why. Retry shortly on ``None``.
+    ThreeDepTopographyCoverageResponse
+        Tile availability, count, URLs, and (for 1 m and 2 m) coverage
+        fraction and acquisition dates. ``available`` is ``True`` or
+        ``False``.
+
+    Raises
+    ------
+    SourceUnavailableException
+        If a USGS service did not respond, so coverage could not be checked.
+        The SDK retries the request a few times before it raises (see
+        :func:`fastfuels_sdk.v2.api.set_source_unavailable_retries`).
 
     Examples
     --------
     >>> import fastfuels_sdk.v2 as ff
-    >>> coverage = ff.grids.check_3dep_coverage(domain, resolution_m=2)
-    >>> if coverage.available is None:
-    ...     print(coverage.unavailable_reason)
-    ... elif coverage.available:
-    ...     grid = ff.grids.create_topography_grid_from_3dep(
-    ...         domain, source_resolution_m=2
-    ...     )
+    >>> from fastfuels_sdk.v2.exceptions import SourceUnavailableException
+    >>> try:
+    ...     coverage = ff.grids.check_3dep_coverage(domain, resolution_m=2)
+    ... except SourceUnavailableException as exc:
+    ...     print(exc.source, exc.message)
+    ... else:
+    ...     if coverage.available:
+    ...         grid = ff.grids.create_topography_grid_from_3dep(
+    ...             domain, source_resolution_m=2
+    ...         )
     """
     response = check_3dep_coverage_endpoint.sync_detailed(
         _domain_id(domain),

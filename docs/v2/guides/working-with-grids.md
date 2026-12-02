@@ -31,7 +31,9 @@ grid.wait()
 `wait` polls until the job reaches a terminal status and returns the grid,
 so calls chain. It waits indefinitely by default; pass `timeout` (seconds)
 to bound it, which raises `TimeoutError`. A failed job raises
-`JobFailedError`, carrying the API's `code`, `message`, and `suggestion`.
+`JobFailedError`, carrying the API's `code`, `message`, `suggestion`, and
+`retryable`. `retryable` is `True` when an outside data source failed, so the
+same request can succeed if you send it again later.
 
 Jobs run server-side in parallel, so create everything first and join with
 `ff.wait_all`. With `verbose=True` it prints a line per poll for each grid

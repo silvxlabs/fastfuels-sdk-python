@@ -232,7 +232,9 @@ Feature 36573c0205d147a08011693b7894c0fb: completed (20s)
 feature (so calls chain). By default it waits indefinitely; pass `timeout`
 (seconds) to bound the wait, which raises `TimeoutError` if exceeded. A
 failed job raises `JobFailedError`, carrying the API's `code`, `message`,
-and `suggestion`. To wait on several jobs at once, use `ff.wait_all`:
+`suggestion`, and `retryable` (`True` when an outside data source failed, so
+the same request can succeed later). To wait on several jobs at once, use
+`ff.wait_all`:
 
 ```python
 roads = ff.features.create_road_feature_from_osm(domain)

@@ -46,6 +46,8 @@ class CreateGdamAllometryRequest:
             contain at least one column, with no duplicates.
         overwrite (bool | Unset): `false` keeps existing values and fills only empty cells of `impute_columns`. `true`
             replaces every tree's value in `impute_columns`; the old values are not given to GDAM. Default: False.
+        seed (int | Unset): Random seed for reproducibility. Generated randomly if omitted. The same seed, source
+            inventory and request reproduce the same trees under the same GDAM model version (`source.gdam_model`).
         crown_base_height_model (FiaNationalLogit2026Model | GdamModel | Monleon2004Eq1Model | Monleon2004Eq2Model |
             Randolph2010Model | ToneyReeves2009Model | Unset | Westfall2019Model): The model that gives `crown_base_height`.
             `gdam` (the default) predicts it with the other columns; any other model computes it from each tree's species,
@@ -59,6 +61,7 @@ class CreateGdamAllometryRequest:
     tags: list[str] | Unset = UNSET
     impute_columns: list[CreateGdamAllometryRequestImputeColumnsItem] | Unset = UNSET
     overwrite: bool | Unset = False
+    seed: int | Unset = UNSET
     crown_base_height_model: (
         FiaNationalLogit2026Model
         | GdamModel
@@ -102,6 +105,8 @@ class CreateGdamAllometryRequest:
 
         overwrite = self.overwrite
 
+        seed = self.seed
+
         crown_base_height_model: dict[str, Any] | Unset
         if isinstance(self.crown_base_height_model, Unset):
             crown_base_height_model = UNSET
@@ -136,6 +141,8 @@ class CreateGdamAllometryRequest:
             field_dict["impute_columns"] = impute_columns
         if overwrite is not UNSET:
             field_dict["overwrite"] = overwrite
+        if seed is not UNSET:
+            field_dict["seed"] = seed
         if crown_base_height_model is not UNSET:
             field_dict["crown_base_height_model"] = crown_base_height_model
 
@@ -181,6 +188,8 @@ class CreateGdamAllometryRequest:
                 impute_columns.append(impute_columns_item)
 
         overwrite = d.pop("overwrite", UNSET)
+
+        seed = d.pop("seed", UNSET)
 
         def _parse_crown_base_height_model(
             data: object,
@@ -264,6 +273,7 @@ class CreateGdamAllometryRequest:
             tags=tags,
             impute_columns=impute_columns,
             overwrite=overwrite,
+            seed=seed,
             crown_base_height_model=crown_base_height_model,
         )
 

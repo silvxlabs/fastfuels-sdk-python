@@ -123,7 +123,8 @@ class Export(ExportModel):
     expires_on : datetime, optional
         When the signed URL stops working.
     error : JobError, optional
-        Error details if the job failed.
+        Error details if the job failed. ``error.retryable`` is ``True`` when
+        an outside data source failed, so the same request can succeed later.
     tags : List[str], optional
         User-defined tags for organization.
     created_on : datetime
