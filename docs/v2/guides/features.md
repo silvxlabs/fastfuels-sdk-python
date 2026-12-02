@@ -182,6 +182,28 @@ Water and building polygons use the same calling convention:
 | Water | `create_water_feature_from_geojson` | `create_water_feature_from_geodataframe` |
 | Building | `create_building_feature_from_geojson` | `create_building_feature_from_geodataframe` |
 
+## Upload disturbance polygons
+
+To record disturbances such as fire perimeters or treatment units, upload
+polygons with a LANDFIRE FDist code on each one. Each feature's `properties`
+must include an integer `fdist`; `name`, `type`, `year` and `severity` are
+optional labels:
+
+```python
+gdf = gpd.read_file("fire_perimeters.gpkg")
+gdf["fdist"] = 111  # fire, low severity, in the year being mapped
+
+disturbances = ff.features.create_disturbance_feature_from_geodataframe(
+    domain, gdf, name="Fire Perimeters"
+)
+```
+
+To upload a GeoJSON FeatureCollection instead, use
+`create_disturbance_feature_from_geojson`. It takes the same arguments as the
+other GeoJSON uploads above. The API rejects an invalid `fdist` code with a
+422 error. The codes are defined in the
+[LANDFIRE FDist dictionary](https://landfire.gov/fuel/fdist).
+
 ## Combine features of the same type
 
 To combine several completed features of one type into a single new feature

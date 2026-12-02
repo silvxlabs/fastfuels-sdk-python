@@ -18,6 +18,7 @@ from fastfuels_sdk.v2.client_library.api.features import (
     concatenate_water_features as concatenate_water_features_endpoint,
     create_chm_crown_feature,
     create_geojson_building_feature,
+    create_geojson_disturbance_feature,
     create_geojson_road_feature,
     create_geojson_water_feature,
     create_layerset,
@@ -37,6 +38,7 @@ from fastfuels_sdk.v2.client_library.models import (
     ChmCrownSegmentation,
     ConcatenateFeaturesRequest,
     CreateChmCrownFeatureRequest,
+    CreateDisturbanceFeatureRequest,
     CreateGeojsonFeatureRequest,
     CreateLayersetRequestBody,
     CreateOsmRoadFeatureRequest,
@@ -109,9 +111,17 @@ def _geodataframe_to_geojson(geodataframe: gpd.GeoDataFrame) -> dict:
 
 
 def _create_feature_from_geojson(
-    endpoint, domain, geojson, name, description, tags, extent_buffer_m
+    endpoint,
+    domain,
+    geojson,
+    name,
+    description,
+    tags,
+    extent_buffer_m,
+    request_model=CreateGeojsonFeatureRequest,
 ) -> "Feature":
-    """Shared body of the road/water/building GeoJSON upload functions."""
+    """Shared body of the road/water/building/disturbance GeoJSON upload
+    functions."""
     feature_collection = _as_feature_collection(geojson)
     body = {
         **feature_collection,
@@ -121,7 +131,7 @@ def _create_feature_from_geojson(
     }
     if tags is not None:
         body["tags"] = tags
-    request_body = CreateGeojsonFeatureRequest.from_dict(body)
+    request_body = request_model.from_dict(body)
     response = endpoint.sync_detailed(
         _domain_id(domain), client=ensure_client(), body=request_body
     )
@@ -217,6 +227,7 @@ class Feature(FeatureModel):
     create_road_feature_from_geojson : Upload road polygons from GeoJSON.
     create_water_feature_from_geojson : Upload water-body polygons from GeoJSON.
     create_building_feature_from_geojson : Upload building footprints from GeoJSON.
+    create_disturbance_feature_from_geojson : Upload disturbance polygons from GeoJSON.
     concatenate_road_features : Combine road features into one.
     concatenate_water_features : Combine water features into one.
     concatenate_building_features : Combine building features into one.
@@ -1453,6 +1464,163 @@ def create_building_feature_from_geodataframe(
         description,
         tags,
         extent_buffer_m,
+    )
+
+
+def create_disturbance_feature_from_geojson(
+    domain,
+    geojson: dict,
+    name: str = "",
+    description: str = "",
+    tags: Optional[List[str]] = None,
+    extent_buffer_m: float = 0.0,
+) -> Feature:
+    """Upload disturbance polygons from GeoJSON.
+
+    Uploads a GeoJSON FeatureCollection where each feature is one
+    disturbance polygon, such as a fire perimeter or a treatment unit. The
+    polygons are reprojected to the domain CRS and clipped to the domain
+    extent. The upload is stored synchronously: the returned Feature has
+    status "completed" and its data is immediately available through the
+    data methods.
+
+    Each feature's ``properties`` must include an integer ``fdist``, the
+    LANDFIRE FDist code of one disturbance: ``fdist = 100 * D_TYPE + 10 *
+    D_SEVERITY + D_TIME``. D_TYPE (1-7) is the kind of disturbance: 1 fire,
+    2 mechanical add, 3 mechanical remove, 4 weather, 5 insects/disease,
+    6 mechanical unknown, 7 mastication. D_SEVERITY (1-3) is low, moderate
+    or high. D_TIME is the last digit: 1 for a disturbance in the year being
+    mapped, 2 for one in the previous four years, 3 for one five to nine
+    years earlier. See https://landfire.gov/fuel/fdist for the code
+    definitions. The optional properties ``name``, ``type``, ``year`` and
+    ``severity`` describe the disturbance and are stored as given. Each
+    property is stored as a column of the feature data and must hold one
+    value type across all features.
+
+    Parameters
+    ----------
+    domain : Domain or str
+        The domain (or its id) to create the feature in.
+    geojson : dict
+        A GeoJSON FeatureCollection or Feature (a single Feature is wrapped
+        automatically) with Polygon or MultiPolygon geometries. The CRS is
+        read from the ``crs`` member, e.g. ``{"type": "name", "properties":
+        {"name": "EPSG:5070"}}``; without one, coordinates are read as
+        EPSG:4326.
+    name : str, optional
+        Name for the feature.
+    description : str, optional
+        Description of the feature.
+    tags : List[str], optional
+        Tags for organizing the feature.
+    extent_buffer_m : float, optional
+        Distance in meters (0-100, default 0) to expand the domain extent
+        outward before clipping, so polygons that cross the domain boundary
+        extend past the edge instead of being cut at it.
+
+    Returns
+    -------
+    Feature
+        The created Feature object (type "disturbance", status "completed").
+
+    Raises
+    ------
+    ValueError
+        If the GeoJSON is not a Feature or FeatureCollection, or a geometry
+        is not a Polygon or MultiPolygon.
+    NotFoundException
+        If the domain does not exist.
+    UnprocessableEntityException
+        If an ``fdist`` code is invalid, a geometry is invalid, a property
+        holds mixed value types, no polygon intersects the domain, or
+        ``extent_buffer_m`` is outside the 0-100 meter range.
+
+    Examples
+    --------
+    >>> feature = create_disturbance_feature_from_geojson(
+    ...     domain, geojson, name="2025 fire"
+    ... )
+    >>> feature.status
+    <JobStatus.COMPLETED: 'completed'>
+    """
+    return _create_feature_from_geojson(
+        create_geojson_disturbance_feature,
+        domain,
+        geojson,
+        name,
+        description,
+        tags,
+        extent_buffer_m,
+        CreateDisturbanceFeatureRequest,
+    )
+
+
+def create_disturbance_feature_from_geodataframe(
+    domain,
+    geodataframe: gpd.GeoDataFrame,
+    name: str = "",
+    description: str = "",
+    tags: Optional[List[str]] = None,
+    extent_buffer_m: float = 0.0,
+) -> Feature:
+    """Upload disturbance polygons from a GeoPandas GeoDataFrame.
+
+    The GeoDataFrame's CRS is forwarded to the API as the
+    FeatureCollection's ``crs`` member; a GeoDataFrame with no CRS is read
+    as EPSG:4326. Non-geometry columns are stored as columns of the feature
+    data, so the GeoDataFrame needs an integer ``fdist`` column and may have
+    ``name``, ``type``, ``year`` and ``severity`` columns. Otherwise behaves
+    as :func:`create_disturbance_feature_from_geojson`, which describes the
+    FDist code.
+
+    Parameters
+    ----------
+    domain : Domain or str
+        The domain (or its id) to create the feature in.
+    geodataframe : gpd.GeoDataFrame
+        GeoDataFrame with one Polygon or MultiPolygon per row and an
+        integer ``fdist`` column.
+    name : str, optional
+        Name for the feature.
+    description : str, optional
+        Description of the feature.
+    tags : List[str], optional
+        Tags for organizing the feature.
+    extent_buffer_m : float, optional
+        Distance in meters (0-100, default 0) to expand the domain extent
+        outward before clipping.
+
+    Returns
+    -------
+    Feature
+        The created Feature object (type "disturbance", status "completed").
+
+    Raises
+    ------
+    ValueError
+        If the GeoDataFrame CRS has no authority code (e.g. a custom CRS),
+        or a geometry is not a Polygon or MultiPolygon.
+    NotFoundException
+        If the domain does not exist.
+    UnprocessableEntityException
+        Same validation errors as
+        :func:`create_disturbance_feature_from_geojson`.
+
+    Examples
+    --------
+    >>> gdf = gpd.read_file("fire_perimeters.gpkg")
+    >>> gdf["fdist"] = 111
+    >>> feature = create_disturbance_feature_from_geodataframe(domain, gdf)
+    """
+    return _create_feature_from_geojson(
+        create_geojson_disturbance_feature,
+        domain,
+        _geodataframe_to_geojson(geodataframe),
+        name,
+        description,
+        tags,
+        extent_buffer_m,
+        CreateDisturbanceFeatureRequest,
     )
 
 
