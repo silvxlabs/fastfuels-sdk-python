@@ -3,7 +3,9 @@ tests/v2/test_features.py
 """
 
 # Core imports
+import io
 import json
+import zipfile
 from types import SimpleNamespace
 from http import HTTPStatus
 from uuid import uuid4
@@ -11,6 +13,7 @@ from uuid import uuid4
 # Internal imports
 from tests import TEST_DATA_DIR
 from tests.v2.utils import create_default_layerset_geojson
+from fastfuels_sdk.v2._jobs import JobFailedError
 from fastfuels_sdk.v2.features import (
     Feature,
     concatenate_building_features,
@@ -35,10 +38,15 @@ from fastfuels_sdk.v2.features import (
 )
 from fastfuels_sdk.v2.client_library.models import (
     ChmCrownSegmentation,
+    Export as ExportModel,
+    ExportSource,
+    FeatureExportFormat,
+    FeatureSource,
     FeatureType,
+    JobError,
     JobStatus,
 )
-from fastfuels_sdk.v2.client_library.types import Response
+from fastfuels_sdk.v2.client_library.types import UNSET, Response
 from fastfuels_sdk.v2.exceptions import (
     NotFoundException,
     UnprocessableEntityException,
@@ -47,6 +55,9 @@ from fastfuels_sdk.v2.exceptions import (
 # External imports
 import pytest
 import geopandas as gpd
+import geopandas.testing
+import pyarrow as pa
+import requests
 from shapely.geometry import box
 
 # The test_domain, completed_road_feature, and layerset_feature fixtures are
@@ -217,7 +228,7 @@ class TestCreateOvertureBuildingFeature:
             "Overture" in attribution.dataset for attribution in feature.attributions
         )
 
-    def test_data_columns(self, completed_building_feature):
+    def test_data_columns(self, real_dispatch, completed_building_feature):
         gdf = completed_building_feature.to_geodataframe()
 
         assert len(gdf) > 0
@@ -355,7 +366,9 @@ class TestCreateCrownFeatureFromChm:
         assert completed_crown_feature.type_ == FeatureType.CROWN
         assert completed_crown_feature.status == JobStatus.COMPLETED
 
-    def test_data_has_tree_id_and_geometry(self, completed_crown_feature):
+    def test_data_has_tree_id_and_geometry(
+        self, real_dispatch, completed_crown_feature
+    ):
         gdf = completed_crown_feature.to_geodataframe()
         assert len(gdf) > 0
         assert "tree_id" in gdf.columns
@@ -659,6 +672,7 @@ class TestCreateFeatureFromGeojson:
     )
     def test_create(
         self,
+        real_dispatch,
         test_domain,
         domain_polygons,
         feature_type,
@@ -689,7 +703,9 @@ class TestCreateFeatureFromGeojson:
         assert gdf.crs == domain_polygons.crs
         feature.delete()
 
-    def test_clipped_to_buffered_domain(self, test_domain, domain_polygons):
+    def test_clipped_to_buffered_domain(
+        self, real_dispatch, test_domain, domain_polygons
+    ):
         minx, miny, maxx, maxy = test_domain.to_geodataframe().total_bounds
         crossing = gpd.GeoDataFrame(
             geometry=[box(minx - 500, miny - 500, maxx + 500, maxy + 500)],
@@ -753,6 +769,7 @@ class TestConcatenateFeatures:
     )
     def test_concatenate(
         self,
+        real_dispatch,
         test_domain,
         domain_polygons,
         feature_type,
@@ -881,8 +898,242 @@ class TestGetData:
         assert "crs" in data
 
 
+class TestExport:
+    def test_export_returns_pending_export(self, completed_road_feature):
+        export = completed_road_feature.export(format="parquet")
+        assert len(export.id) > 0
+        assert export.domain_id == completed_road_feature.domain_id
+        assert export.status in (
+            JobStatus.PENDING,
+            JobStatus.RUNNING,
+            JobStatus.COMPLETED,
+        )
+        export.delete()
+
+    def test_invalid_format(self, completed_road_feature):
+        with pytest.raises(UnprocessableEntityException):
+            completed_road_feature.export(format="csv")
+
+
+def _parquet_bytes(gdf):
+    buffer = io.BytesIO()
+    gdf.to_parquet(buffer, index=False)
+    return buffer.getvalue()
+
+
+def _zip_bytes(members):
+    """Build a zip archive from ``{member name: bytes}``."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name, data in members.items():
+            zf.writestr(name, data)
+    return buffer.getvalue()
+
+
+class _FakeExportApi:
+    """Stands in for the export endpoints and the signed-URL download."""
+
+    EXPORT_ID = "export-id"
+
+    def __init__(
+        self,
+        monkeypatch,
+        archive=b"",
+        final_status=JobStatus.COMPLETED,
+        error=None,
+        download_error=None,
+    ):
+        self.archive = archive
+        self.final_status = final_status
+        self.error = error
+        self.download_error = download_error
+        self.created = []
+        self.deleted = []
+
+        client = object()
+        monkeypatch.setattr("fastfuels_sdk.v2.features.ensure_client", lambda: client)
+        monkeypatch.setattr("fastfuels_sdk.v2.exports.ensure_client", lambda: client)
+        monkeypatch.setattr(
+            "fastfuels_sdk.v2.features.create_feature_export.sync_detailed",
+            self._create,
+        )
+        monkeypatch.setattr(
+            "fastfuels_sdk.v2.exports.get_export_endpoint.sync_detailed", self._get
+        )
+        monkeypatch.setattr(
+            "fastfuels_sdk.v2.exports.delete_export.sync_detailed", self._delete
+        )
+        monkeypatch.setattr("fastfuels_sdk.v2.exports.requests.get", self._download)
+
+    def _model(self, status):
+        completed = status == JobStatus.COMPLETED
+        return ExportModel(
+            id=self.EXPORT_ID,
+            domain_id="domain-id",
+            status=status,
+            source=ExportSource(),
+            signed_url=(
+                "https://storage.example/export-id/export.zip" if completed else UNSET
+            ),
+            error=self.error if self.error is not None else UNSET,
+        )
+
+    def _create(self, domain_id, feature_id, format, *, client, body):
+        self.created.append((domain_id, feature_id, format, body))
+        return Response(
+            status_code=HTTPStatus.CREATED,
+            content=b"",
+            headers={},
+            parsed=self._model(JobStatus.PENDING),
+        )
+
+    def _get(self, export_id, *, client):
+        return Response(
+            status_code=HTTPStatus.OK,
+            content=b"",
+            headers={},
+            parsed=self._model(self.final_status),
+        )
+
+    def _delete(self, export_id, *, client):
+        self.deleted.append(export_id)
+        return Response(
+            status_code=HTTPStatus.NO_CONTENT, content=b"", headers={}, parsed=None
+        )
+
+    def _download(self, url, stream=False):
+        api = self
+
+        class _Download:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def raise_for_status(self):
+                if api.download_error is not None:
+                    raise api.download_error
+
+            def iter_content(self, chunk_size):
+                yield api.archive
+
+        return _Download()
+
+
+class TestToGeodataframeOffline:
+    """The export endpoints and the download are faked."""
+
+    @staticmethod
+    def _feature():
+        return Feature(
+            id="feature-id",
+            domain_id="domain-id",
+            type_=FeatureType.ROAD,
+            status=JobStatus.COMPLETED,
+            source=FeatureSource(),
+        )
+
+    @staticmethod
+    def _stored():
+        """The GeoParquet as stored: properties first, geometry first or last."""
+        return gpd.GeoDataFrame(
+            {
+                "geometry": [box(0, 0, 1, 1), box(1, 1, 2, 2), box(2, 2, 3, 3)],
+                "type": ["path", "road", "path"],
+                "name": ["a", None, "c"],
+            },
+            crs="EPSG:32611",
+        )
+
+    def test_matches_geojson_layout(self, monkeypatch):
+        stored = self._stored()
+        api = _FakeExportApi(
+            monkeypatch, archive=_zip_bytes({"feature.parquet": _parquet_bytes(stored)})
+        )
+
+        result = self._feature().to_geodataframe()
+
+        # What reading the GeoJSON partitions gives for the same rows
+        expected = gpd.read_file(stored.to_json())
+        geopandas.testing.assert_geodataframe_equal(result, expected)
+        assert list(result.columns) == ["id", "type", "name", "geometry"]
+        assert result.crs == stored.crs
+        [(domain_id, feature_id, format, _)] = api.created
+        assert (domain_id, feature_id) == ("domain-id", "feature-id")
+        assert format == FeatureExportFormat.PARQUET
+
+    def test_empty_feature_returns_bare_geodataframe(self, monkeypatch):
+        _FakeExportApi(
+            monkeypatch,
+            archive=_zip_bytes({"feature.parquet": _parquet_bytes(self._stored()[:0])}),
+        )
+
+        result = self._feature().to_geodataframe()
+
+        assert result.empty
+        assert len(result.columns) == 0
+
+    def test_deletes_export_after_successful_read(self, monkeypatch):
+        api = _FakeExportApi(
+            monkeypatch,
+            archive=_zip_bytes({"feature.parquet": _parquet_bytes(self._stored())}),
+        )
+
+        self._feature().to_geodataframe()
+
+        assert api.deleted == [_FakeExportApi.EXPORT_ID]
+
+    @pytest.mark.parametrize(
+        "fake_kwargs, expected",
+        [
+            pytest.param(
+                {"download_error": requests.HTTPError("403 Forbidden")},
+                requests.HTTPError,
+                id="download fails",
+            ),
+            pytest.param(
+                {"archive": b"not a zip archive"},
+                zipfile.BadZipFile,
+                id="archive unreadable",
+            ),
+            pytest.param(
+                {"archive": _zip_bytes({"feature.parquet": b"not parquet"})},
+                pa.ArrowInvalid,
+                id="parquet unreadable",
+            ),
+            pytest.param(
+                {"archive": _zip_bytes({"readme.txt": b"no parquet here"})},
+                ValueError,
+                id="no parquet member",
+            ),
+        ],
+    )
+    def test_deletes_export_when_a_later_step_fails(
+        self, monkeypatch, fake_kwargs, expected
+    ):
+        api = _FakeExportApi(monkeypatch, **fake_kwargs)
+
+        with pytest.raises(expected):
+            self._feature().to_geodataframe()
+
+        assert api.deleted == [_FakeExportApi.EXPORT_ID]
+
+    def test_failed_export_job_raises_job_failed_error(self, monkeypatch):
+        api = _FakeExportApi(
+            monkeypatch,
+            final_status=JobStatus.FAILED,
+            error=JobError(code="FEATURE_LOAD_ERROR", message="Failed to load"),
+        )
+
+        with pytest.raises(JobFailedError, match="FEATURE_LOAD_ERROR"):
+            self._feature().to_geodataframe()
+
+        assert api.deleted == [_FakeExportApi.EXPORT_ID]
+
+
 class TestToGeodataframe:
-    def test_to_geodataframe(self, completed_road_feature):
+    def test_to_geodataframe(self, real_dispatch, completed_road_feature):
         metadata = completed_road_feature.get_data_metadata()
         gdf = completed_road_feature.to_geodataframe()
 
@@ -892,6 +1143,16 @@ class TestToGeodataframe:
         assert (
             ":".join(gdf.crs.to_authority()) == completed_road_feature.georeference.crs
         )
+
+    @pytest.mark.parametrize(
+        "feature_fixture", ["completed_road_feature", "completed_crown_feature"]
+    )
+    def test_matches_partition_data(self, real_dispatch, feature_fixture, request):
+        feature = request.getfixturevalue(feature_fixture)
+        gdf = feature.to_geodataframe()
+        from_partitions = gpd.read_file(json.dumps(feature.get_data()))
+
+        geopandas.testing.assert_geodataframe_equal(gdf, from_partitions)
 
 
 class TestListFeatures:
