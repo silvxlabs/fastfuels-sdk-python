@@ -308,6 +308,13 @@ grid = ff.grids.create_canopy_fuel_grid_from_landfire(domain, output_resolution_
 [('chm', 'm'), ('cbd', 'kg/m**3'), ('cbh', 'm'), ('cc', '%')]
 ```
 
+To check which LANDFIRE canopy releases cover the domain before creating the
+grid:
+
+```python
+coverage = ff.grids.check_landfire_canopy_coverage(domain)
+```
+
 When you only need canopy *height* at higher resolution, use a dedicated
 canopy height model — the Meta model (≈1 m, global) or NAIP-CHM (0.6 m,
 CONUS) — each producing a single `chm` band:
@@ -316,6 +323,22 @@ CONUS) — each producing a single `chm` band:
 meta = ff.grids.create_canopy_height_grid_from_meta(domain, output_resolution_m=1)
 naip = ff.grids.create_canopy_height_grid_from_naip_chm(domain, output_resolution_m=1)
 ```
+
+NAIP imagery is flown state by state, so the years that cover a domain depend
+on where it is. To list each NAIP year and the share of the domain it covers,
+then choose one with `year`:
+
+```python
+coverage = ff.grids.check_naip_chm_coverage(domain)
+for y in coverage.years:
+    print(y.year, y.coverage.value, y.percent)
+
+naip = ff.grids.create_canopy_height_grid_from_naip_chm(domain, year=coverage.default)
+```
+
+`coverage.default` is the latest year that fully covers the domain, and is
+`None` when no single year does. A `partial` year leaves the uncovered part of
+the domain nodata.
 
 To rasterize a completed airborne point cloud into the same `chm` band, pass
 the point cloud directly. The output defaults to 1 m cells:
