@@ -15,6 +15,7 @@ from typing import Any, NoReturn
 from fastfuels_sdk.v2.client_library.models import (
     HTTPValidationError,
     QuotaExceededDetail,
+    SourceUnavailableDetail,
 )
 from fastfuels_sdk.v2.client_library.types import UNSET, Response
 
@@ -35,6 +36,7 @@ from fastfuels_sdk.v2.client_library.types import UNSET, Response
 # re-read from ``response.content`` in ``raise_for_response()``.
 _generated_from_dict = HTTPValidationError.from_dict.__func__
 _generated_quota_from_dict = QuotaExceededDetail.from_dict.__func__
+_generated_source_from_dict = SourceUnavailableDetail.from_dict.__func__
 
 
 def _tolerant_from_dict(cls, src_dict):
@@ -58,6 +60,24 @@ def _quota_from_dict(cls, src_dict):
 
 
 QuotaExceededDetail.from_dict = classmethod(_quota_from_dict)
+
+
+def _source_from_dict(cls, src_dict):
+    """Unwrap FastAPI's ``detail`` envelope before generated parsing.
+
+    Returns ``None`` for a 503 body of another shape, so the generated
+    parser does not raise inside ``sync_detailed()``; ``raise_for_response()``
+    then raises a plain :class:`ServiceException`.
+    """
+    if isinstance(src_dict, Mapping) and isinstance(src_dict.get("detail"), Mapping):
+        src_dict = src_dict["detail"]
+    try:
+        return _generated_source_from_dict(cls, src_dict)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+SourceUnavailableDetail.from_dict = classmethod(_source_from_dict)
 
 
 class ApiException(Exception):
@@ -161,6 +181,40 @@ class ServiceException(ApiException):
     """Raised when the API returns a 5xx server error."""
 
 
+class SourceUnavailableException(ServiceException):
+    """Raised when the API returns 503 because an outside data source failed.
+
+    The API created nothing, so the same request is safe to send again. The
+    SDK resends it a few times before it raises this exception (see
+    :func:`fastfuels_sdk.v2.api.set_source_unavailable_retries`).
+
+    Attributes
+    ----------
+    code : str or None
+        The machine-readable error code, ``"SOURCE_UNAVAILABLE"``.
+    source : OutsideSource or None
+        The outside data source that failed: ``usgs_3dep_lidar_index``,
+        ``usgs_tnm``, ``usgs_3dep_s3``, ``usgs_lidar_catalog`` or ``lfps``.
+    message : str or None
+        A human-readable explanation and suggested next steps.
+    """
+
+    def __init__(self, status_code: int, detail: Any = None):
+        self.code = None
+        self.source = None
+        self.message = None
+
+        if isinstance(detail, SourceUnavailableDetail):
+            if detail.code is not UNSET:
+                self.code = detail.code
+            self.source = detail.source
+            self.message = detail.message
+
+        self.status_code = status_code
+        self.detail = detail
+        Exception.__init__(self, f"({status_code}) {self.message or detail}")
+
+
 _STATUS_TO_EXCEPTION = {
     HTTPStatus.BAD_REQUEST: BadRequestException,
     HTTPStatus.UNAUTHORIZED: UnauthorizedException,
@@ -199,6 +253,24 @@ def _extract_quota_detail(response: Response) -> Any:
     return _extract_detail(response)
 
 
+def _extract_source_unavailable_detail(response) -> SourceUnavailableDetail | None:
+    """Return the typed detail of a 503 ``SOURCE_UNAVAILABLE`` response.
+
+    Accepts a generated ``Response`` or an ``httpx.Response``. Returns
+    ``None`` for any other status, body, or error code.
+    """
+    if response.status_code != HTTPStatus.SERVICE_UNAVAILABLE:
+        return None
+    try:
+        payload = json.loads(response.content)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return None
+    detail = SourceUnavailableDetail.from_dict(payload)
+    if detail is None or detail.code != "SOURCE_UNAVAILABLE":
+        return None
+    return detail
+
+
 def _extract_retry_after(response: Response) -> int | None:
     """Return the delta-seconds value from ``Retry-After``, when present."""
     value = response.headers.get("Retry-After")
@@ -230,12 +302,17 @@ def raise_for_response(response: Response) -> NoReturn:
         If the response status is 429.
     UnprocessableEntityException
         If the response status is 422.
+    SourceUnavailableException
+        If the response status is 503 with code ``SOURCE_UNAVAILABLE``.
     ServiceException
-        If the response status is 5xx.
+        If the response status is any other 5xx.
     ApiException
         For any other unexpected status.
     """
     status_code = int(response.status_code)
+    source_detail = _extract_source_unavailable_detail(response)
+    if source_detail is not None:
+        raise SourceUnavailableException(status_code, source_detail)
     exception_class = _STATUS_TO_EXCEPTION.get(response.status_code)
     if exception_class is None:
         exception_class = ServiceException if status_code >= 500 else ApiException

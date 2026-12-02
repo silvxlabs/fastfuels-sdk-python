@@ -32,12 +32,19 @@ class JobFailedError(Exception):
         Human-readable error message reported by the API.
     suggestion : str or None
         Actionable advice reported by the API, when present.
+    retryable : bool
+        ``True`` when an outside data source failed, so the same request can
+        succeed if you send it again later. ``False`` when the same request
+        will fail again.
     """
 
-    def __init__(self, display, *, code=None, message=None, suggestion=None):
+    def __init__(
+        self, display, *, code=None, message=None, suggestion=None, retryable=False
+    ):
         self.code = code
         self.message = message
         self.suggestion = suggestion
+        self.retryable = retryable
         super().__init__(display)
 
 
@@ -49,11 +56,19 @@ def _job_failed_error(resource, error) -> JobFailedError:
     suggestion = getattr(error, "suggestion", None)
     if isinstance(suggestion, Unset):
         suggestion = None
+    # Job documents written before the API added ``retryable`` omit it.
+    retryable = getattr(error, "retryable", False)
+    if isinstance(retryable, Unset):
+        retryable = False
     display = f"{label} failed [{error.code}]: {error.message}"
     if suggestion:
         display += f" Suggestion: {suggestion}"
     return JobFailedError(
-        display, code=error.code, message=error.message, suggestion=suggestion
+        display,
+        code=error.code,
+        message=error.message,
+        suggestion=suggestion,
+        retryable=retryable,
     )
 
 

@@ -90,11 +90,23 @@ True
 lidar project tiles at 2 m. Coverage at 1 m and 2 m is regional, so check it
 first.
 
-!!! warning "Coverage can be unknown"
-    At 1 m and 2 m, `coverage.available` is `None` when the USGS National Map
-    search did not respond; `coverage.unavailable_reason` says why. Test
-    `coverage.available is False` for "no coverage", not
-    `not coverage.available`, and retry on `None`.
+!!! warning "USGS can be unavailable"
+    If a USGS service does not respond, the API creates nothing and the SDK
+    sends the request again a few times. If it still fails, the call raises
+    `SourceUnavailableException`; `exc.source` names the service. Try again
+    later:
+
+    ```python
+    from fastfuels_sdk.v2.exceptions import SourceUnavailableException
+
+    try:
+        coverage = ff.grids.check_3dep_coverage(domain, resolution_m=2)
+    except SourceUnavailableException as exc:
+        print(exc.source, exc.message)
+    ```
+
+    To change how many times the SDK retries, call
+    `ff.set_source_unavailable_retries(n)`; `0` turns retries off.
 
 Where 3DEP lacks coverage, source topography from LANDFIRE (30 m, CONUS)
 instead:
