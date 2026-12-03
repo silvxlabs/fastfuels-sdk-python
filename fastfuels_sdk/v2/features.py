@@ -186,14 +186,18 @@ def _in_geojson_layout(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     """Give a Parquet-read feature the layout of a GeoJSON-read one.
 
     Reading the GeoJSON partitions yields a leading string ``id`` column
-    (the row position, which GeoJSON writes as the feature ``id``) and the
-    geometry column last. An empty feature yields a bare GeoDataFrame.
+    (the row position, which GeoJSON writes as the feature ``id``), the
+    geometry column last, and a CRS given by its authority code
+    (``EPSG:32611``), where GeoParquet gives PROJJSON. An empty feature
+    yields a bare GeoDataFrame.
     """
     if gdf.empty:
         return gpd.GeoDataFrame()
     geometry_name = gdf.geometry.name
     gdf = gdf[[c for c in gdf.columns if c != geometry_name] + [geometry_name]]
     gdf.insert(0, "id", [str(i) for i in range(len(gdf))])
+    if gdf.crs is not None:
+        gdf = gdf.set_crs(gdf.crs.to_string(), allow_override=True)
     return gdf.reset_index(drop=True)
 
 

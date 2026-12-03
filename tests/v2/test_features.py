@@ -1059,6 +1059,8 @@ class TestToGeodataframeOffline:
         geopandas.testing.assert_geodataframe_equal(result, expected)
         assert list(result.columns) == ["id", "type", "name", "geometry"]
         assert result.crs == stored.crs
+        # As read from GeoJSON: the authority code, not GeoParquet's PROJJSON
+        assert str(result.crs) == "EPSG:32611"
         [(domain_id, feature_id, format, _)] = api.created
         assert (domain_id, feature_id) == ("domain-id", "feature-id")
         assert format == FeatureExportFormat.PARQUET
@@ -1143,6 +1145,7 @@ class TestToGeodataframe:
         assert (
             ":".join(gdf.crs.to_authority()) == completed_road_feature.georeference.crs
         )
+        assert str(gdf.crs) == completed_road_feature.georeference.crs
 
     @pytest.mark.parametrize(
         "feature_fixture", ["completed_road_feature", "completed_crown_feature"]
