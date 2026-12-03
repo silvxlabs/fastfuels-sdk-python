@@ -1292,7 +1292,9 @@ data:</p>
 <p><code>wait</code> polls until the job reaches a terminal status and returns the grid,
 so calls chain. It waits indefinitely by default; pass <code>timeout</code> (seconds)
 to bound it, which raises <code>TimeoutError</code>. A failed job raises
-<code>JobFailedError</code>, carrying the API's <code>code</code>, <code>message</code>, and <code>suggestion</code>.</p>
+<code>JobFailedError</code>, carrying the API's <code>code</code>, <code>message</code>, <code>suggestion</code>, and
+<code>retryable</code>. <code>retryable</code> is <code>True</code> when an outside data source failed, so the
+same request can succeed if you send it again later.</p>
 <p>Jobs run server-side in parallel, so create everything first and join with
 <code>ff.wait_all</code>. With <code>verbose=True</code> it prints a line per poll for each grid
 still running when it is reached:</p>

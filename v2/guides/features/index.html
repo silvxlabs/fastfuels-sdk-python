@@ -612,6 +612,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#upload-disturbance-polygons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upload disturbance polygons
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#combine-features-of-the-same-type" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -682,6 +693,17 @@
     <span class="md-ellipsis">
       
         Access feature data
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#export-a-feature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Export a feature
       
     </span>
   </a>
@@ -1147,6 +1169,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#upload-disturbance-polygons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upload disturbance polygons
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#combine-features-of-the-same-type" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1217,6 +1250,17 @@
     <span class="md-ellipsis">
       
         Access feature data
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#export-a-feature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Export a feature
       
     </span>
   </a>
@@ -1445,52 +1489,71 @@ as-is:</p>
 </tr>
 </tbody>
 </table>
+<h2 id="upload-disturbance-polygons">Upload disturbance polygons<a class="headerlink" href="#upload-disturbance-polygons" title="Permanent link">&para;</a></h2>
+<p>To record disturbances such as fire perimeters or treatment units, upload
+polygons with a LANDFIRE FDist code on each one. Each feature's <code>properties</code>
+must include an integer <code>fdist</code>; <code>name</code>, <code>type</code>, <code>year</code> and <code>severity</code> are
+optional labels:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">gdf</span> <span class="o">=</span> <span class="n">gpd</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="s2">&quot;fire_perimeters.gpkg&quot;</span><span class="p">)</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">gdf</span><span class="p">[</span><span class="s2">&quot;fdist&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mi">111</span>  <span class="c1"># fire, low severity, in the year being mapped</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">disturbances</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">create_disturbance_feature_from_geodataframe</span><span class="p">(</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>    <span class="n">domain</span><span class="p">,</span> <span class="n">gdf</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Fire Perimeters&quot;</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="p">)</span>
+</span></code></pre></div>
+<p>To upload a GeoJSON FeatureCollection instead, use
+<code>create_disturbance_feature_from_geojson</code>. It takes the same arguments as the
+other GeoJSON uploads above. The API rejects an invalid <code>fdist</code> code with a
+422 error. The codes are defined in the
+<a href="https://landfire.gov/fuel/fdist">LANDFIRE FDist dictionary</a>.</p>
 <h2 id="combine-features-of-the-same-type">Combine features of the same type<a class="headerlink" href="#combine-features-of-the-same-type" title="Permanent link">&para;</a></h2>
 <p>To combine several completed features of one type into a single new feature
 — for example, OSM roads plus roads you uploaded — pass them to
 <code>concatenate_road_features</code>, <code>concatenate_water_features</code>, or
 <code>concatenate_building_features</code>. Features and feature ids can be mixed:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">osm_roads</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">create_road_feature_from_osm</span><span class="p">(</span><span class="n">domain</span><span class="p">)</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">all_roads</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">concatenate_road_features</span><span class="p">(</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    <span class="n">domain</span><span class="p">,</span> <span class="p">[</span><span class="n">osm_roads</span><span class="p">,</span> <span class="n">my_roads</span><span class="o">.</span><span class="n">id</span><span class="p">],</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;All Roads&quot;</span>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="p">)</span>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">all_roads</span><span class="o">.</span><span class="n">status</span><span class="p">)</span>  <span class="c1"># completed</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">osm_roads</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">create_road_feature_from_osm</span><span class="p">(</span><span class="n">domain</span><span class="p">)</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">all_roads</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">concatenate_road_features</span><span class="p">(</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="n">domain</span><span class="p">,</span> <span class="p">[</span><span class="n">osm_roads</span><span class="p">,</span> <span class="n">my_roads</span><span class="o">.</span><span class="n">id</span><span class="p">],</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;All Roads&quot;</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="p">)</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">all_roads</span><span class="o">.</span><span class="n">status</span><span class="p">)</span>  <span class="c1"># completed</span>
 </span></code></pre></div>
 <p>The new feature holds the inputs' rows in the order given, with a
 <code>source_feature_id</code> column naming the input each row came from. The inputs
 are left unchanged:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">all_roads</span><span class="o">.</span><span class="n">to_geodataframe</span><span class="p">()</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">&quot;source_feature_id&quot;</span><span class="p">,</span> <span class="n">sort</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">size</span><span class="p">()</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">source_feature_id</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">be7c6658c0a5403097c5562f0268a172</span>    <span class="mi">43</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="mi">8</span><span class="n">cca15f60fd441d2b4e6497918f84169</span>     <span class="mi">1</span>
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="n">dtype</span><span class="p">:</span> <span class="n">int64</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">all_roads</span><span class="o">.</span><span class="n">to_geodataframe</span><span class="p">()</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">&quot;source_feature_id&quot;</span><span class="p">,</span> <span class="n">sort</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">size</span><span class="p">()</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">source_feature_id</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">be7c6658c0a5403097c5562f0268a172</span>    <span class="mi">43</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="mi">8</span><span class="n">cca15f60fd441d2b4e6497918f84169</span>     <span class="mi">1</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="n">dtype</span><span class="p">:</span> <span class="n">int64</span>
 </span></code></pre></div>
 <p>Pass between 2 and 100 features, each once. Features of another type, in
 another domain, or not yet completed are rejected with an
 <code>UnprocessableEntityException</code>.</p>
 <h2 id="wait-for-a-feature-to-complete">Wait for a feature to complete<a class="headerlink" href="#wait-for-a-feature-to-complete" title="Permanent link">&para;</a></h2>
 <p>To block until a feature job finishes:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">feature</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">feature</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>Feature 36573c0205d147a08011693b7894c0fb: pending (5s)
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>Feature 36573c0205d147a08011693b7894c0fb: running (15s)
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>Feature 36573c0205d147a08011693b7894c0fb: completed (20s)
+<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>Feature 36573c0205d147a08011693b7894c0fb: pending (5s)
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>Feature 36573c0205d147a08011693b7894c0fb: running (15s)
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>Feature 36573c0205d147a08011693b7894c0fb: completed (20s)
 </span></code></pre></div>
 <p><code>wait</code> polls until the job reaches a terminal status and returns the
 feature (so calls chain). By default it waits indefinitely; pass <code>timeout</code>
 (seconds) to bound the wait, which raises <code>TimeoutError</code> if exceeded. A
 failed job raises <code>JobFailedError</code>, carrying the API's <code>code</code>, <code>message</code>,
-and <code>suggestion</code>. To wait on several jobs at once, use <code>ff.wait_all</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">roads</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">create_road_feature_from_osm</span><span class="p">(</span><span class="n">domain</span><span class="p">)</span>
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="n">water</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">create_water_feature_from_osm</span><span class="p">(</span><span class="n">domain</span><span class="p">)</span>
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>
-</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="n">ff</span><span class="o">.</span><span class="n">wait_all</span><span class="p">([</span><span class="n">roads</span><span class="p">,</span> <span class="n">water</span><span class="p">])</span>  <span class="c1"># jobs run server-side in parallel</span>
+<code>suggestion</code>, and <code>retryable</code> (<code>True</code> when an outside data source failed, so
+the same request can succeed later). To wait on several jobs at once, use
+<code>ff.wait_all</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">roads</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">create_road_feature_from_osm</span><span class="p">(</span><span class="n">domain</span><span class="p">)</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="n">water</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">create_water_feature_from_osm</span><span class="p">(</span><span class="n">domain</span><span class="p">)</span>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="n">ff</span><span class="o">.</span><span class="n">wait_all</span><span class="p">([</span><span class="n">roads</span><span class="p">,</span> <span class="n">water</span><span class="p">])</span>  <span class="c1"># jobs run server-side in parallel</span>
 </span></code></pre></div>
 <p>Once completed, the feature's <code>georeference</code> reports the CRS and bounds of
 the generated data:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">feature</span><span class="o">.</span><span class="n">georeference</span><span class="o">.</span><span class="n">crs</span><span class="p">)</span>     <span class="c1"># &#39;EPSG:32611&#39;</span>
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">feature</span><span class="o">.</span><span class="n">georeference</span><span class="o">.</span><span class="n">bounds</span><span class="p">)</span>  <span class="c1"># [720192.0, 5189446.0, 721918.0, 5190852.0]</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">feature</span><span class="o">.</span><span class="n">georeference</span><span class="o">.</span><span class="n">crs</span><span class="p">)</span>     <span class="c1"># &#39;EPSG:32611&#39;</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">feature</span><span class="o">.</span><span class="n">georeference</span><span class="o">.</span><span class="n">bounds</span><span class="p">)</span>  <span class="c1"># [720192.0, 5189446.0, 721918.0, 5190852.0]</span>
 </span></code></pre></div>
 <h2 id="upload-a-custom-layerset">Upload a custom layerset<a class="headerlink" href="#upload-a-custom-layerset" title="Permanent link">&para;</a></h2>
 <p>A layerset is a FeatureCollection of fuelbed polygons you supply
@@ -1506,31 +1569,31 @@ are rejected, because rasterization requires cell sizes in meters.</p>
 <code>fuel_type</code>, <code>fuel_loading</code>, <code>fuel_height</code>, <code>percent_cover</code>, and
 <code>distribution</code> (<code>"homogeneous"</code>, <code>"random_clusters"</code>, or
 <code>"uniform_random"</code>):</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">fastfuels_sdk.v2</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ff</span>
-</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>
-</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">&quot;fuelbeds.geojson&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>  <span class="c1"># projected CRS + fuelbed properties</span>
-</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>    <span class="n">geojson</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
-</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>
-</span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="n">feature</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">create_layerset_feature_from_geojson</span><span class="p">(</span>
-</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>    <span class="n">domain</span><span class="p">,</span> <span class="n">geojson</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;My Fuelbeds&quot;</span>
-</span><span id="__span-17-9"><a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a><span class="p">)</span>
-</span><span id="__span-17-10"><a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>
-</span><span id="__span-17-11"><a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">feature</span><span class="o">.</span><span class="n">status</span><span class="p">)</span>  <span class="c1"># completed</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">fastfuels_sdk.v2</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ff</span>
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">&quot;fuelbeds.geojson&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>  <span class="c1"># projected CRS + fuelbed properties</span>
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>    <span class="n">geojson</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>
+</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="n">feature</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">create_layerset_feature_from_geojson</span><span class="p">(</span>
+</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>    <span class="n">domain</span><span class="p">,</span> <span class="n">geojson</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;My Fuelbeds&quot;</span>
+</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a><span class="p">)</span>
+</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>
+</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">feature</span><span class="o">.</span><span class="n">status</span><span class="p">)</span>  <span class="c1"># completed</span>
 </span></code></pre></div>
 <p>To upload from a GeoPandas GeoDataFrame instead, reproject first if
 needed — the GeoDataFrame's CRS is forwarded as-is:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">geopandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gpd</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="n">gdf</span> <span class="o">=</span> <span class="n">gpd</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="s2">&quot;fuelbeds.shp&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">to_crs</span><span class="p">(</span><span class="n">epsg</span><span class="o">=</span><span class="mi">5070</span><span class="p">)</span>
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="n">feature</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">create_layerset_feature_from_geodataframe</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">gdf</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">geopandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gpd</span>
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="n">gdf</span> <span class="o">=</span> <span class="n">gpd</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="s2">&quot;fuelbeds.shp&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">to_crs</span><span class="p">(</span><span class="n">epsg</span><span class="o">=</span><span class="mi">5070</span><span class="p">)</span>
+</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="n">feature</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">features</span><span class="o">.</span><span class="n">create_layerset_feature_from_geodataframe</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">gdf</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="rasterize-a-layerset-into-a-grid">Rasterize a layerset into a grid<a class="headerlink" href="#rasterize-a-layerset-into-a-grid" title="Permanent link">&para;</a></h2>
 <p>A completed layerset feature carries vector fuelbed polygons; to burn them
 onto a raster grid, call <code>rasterize</code>. It returns a pending
 <a href="../working-with-grids/"><code>Grid</code></a>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="n">grid</span> <span class="o">=</span> <span class="n">feature</span><span class="o">.</span><span class="n">rasterize</span><span class="p">(</span><span class="n">output_resolution_m</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span>
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="n">grid</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">grid</span> <span class="o">=</span> <span class="n">feature</span><span class="o">.</span><span class="n">rasterize</span><span class="p">(</span><span class="n">output_resolution_m</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span>
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="n">grid</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
 </span></code></pre></div>
 <p><code>rasterize</code> takes the same alignment arguments as the grid creators
 (<code>output_resolution_m</code>, <code>align_to</code>, <code>align</code>, <code>resampling</code>) plus an
@@ -1539,92 +1602,108 @@ onto a raster grid, call <code>rasterize</code>. It returns a pending
 for the alignment model.</p>
 <h2 id="retrieve-an-existing-feature">Retrieve an existing feature<a class="headerlink" href="#retrieve-an-existing-feature" title="Permanent link">&para;</a></h2>
 <p>To fetch a feature using its domain and feature IDs:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">feature</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">get_feature</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="s2">&quot;36573c0205d147a08011693b7894c0fb&quot;</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="n">feature</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">get_feature</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="s2">&quot;36573c0205d147a08011693b7894c0fb&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="refresh-feature-data">Refresh feature data<a class="headerlink" href="#refresh-feature-data" title="Permanent link">&para;</a></h2>
 <p>To reload a feature's latest state from the API (for example, to check job
 progress yourself) in place:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="n">feature</span><span class="o">.</span><span class="n">refresh</span><span class="p">()</span>
-</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">feature</span><span class="o">.</span><span class="n">status</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="n">feature</span><span class="o">.</span><span class="n">refresh</span><span class="p">()</span>
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">feature</span><span class="o">.</span><span class="n">status</span><span class="p">)</span>
 </span></code></pre></div>
 <p><code>refresh</code> updates the feature in place and returns it. To fetch a separate
 copy by ID instead, use <code>ff.get_feature(domain, feature.id)</code>.</p>
 <h2 id="access-feature-data">Access feature data<a class="headerlink" href="#access-feature-data" title="Permanent link">&para;</a></h2>
-<p>The generated geodata is served in partitions. For most workflows,
-retrieve everything at once as a GeoDataFrame:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="n">gdf</span> <span class="o">=</span> <span class="n">feature</span><span class="o">.</span><span class="n">to_geodataframe</span><span class="p">()</span>
-</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>
-</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a><span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">gdf</span><span class="p">))</span>   <span class="c1"># 43</span>
-</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">gdf</span><span class="o">.</span><span class="n">crs</span><span class="p">)</span>    <span class="c1"># EPSG:32611</span>
+<p>For most workflows, retrieve everything at once as a GeoDataFrame.
+<code>to_geodataframe()</code> creates a temporary Parquet export of the feature,
+downloads it, reads it with GeoPandas, and deletes the export:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="n">gdf</span> <span class="o">=</span> <span class="n">feature</span><span class="o">.</span><span class="n">to_geodataframe</span><span class="p">()</span>
+</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>
+</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">gdf</span><span class="p">))</span>   <span class="c1"># 43</span>
+</span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">gdf</span><span class="o">.</span><span class="n">crs</span><span class="p">)</span>    <span class="c1"># EPSG:32611</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Each <code>to_geodataframe()</code> call uses one weekly export dispatch, and
+deleting the temporary export does not refund it. While the export
+exists, it also counts against your export quotas.</p>
+</div>
 <p>Or as a single GeoJSON FeatureCollection:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="n">data</span> <span class="o">=</span> <span class="n">feature</span><span class="o">.</span><span class="n">get_data</span><span class="p">()</span>
-</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;features&quot;</span><span class="p">]))</span>  <span class="c1"># 43</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="n">data</span> <span class="o">=</span> <span class="n">feature</span><span class="o">.</span><span class="n">get_data</span><span class="p">()</span>
+</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;features&quot;</span><span class="p">]))</span>  <span class="c1"># 43</span>
 </span></code></pre></div>
-<p>To control retrieval partition by partition (useful for large features),
-read the partition layout first:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="n">metadata</span> <span class="o">=</span> <span class="n">feature</span><span class="o">.</span><span class="n">get_data_metadata</span><span class="p">()</span>
-</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">metadata</span><span class="o">.</span><span class="n">total_features</span><span class="p">)</span>   <span class="c1"># 43</span>
-</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">metadata</span><span class="o">.</span><span class="n">partition_count</span><span class="p">)</span>  <span class="c1"># 1</span>
-</span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>
-</span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">metadata</span><span class="o">.</span><span class="n">partition_count</span><span class="p">):</span>
-</span><span id="__span-24-6"><a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a>    <span class="n">partition</span> <span class="o">=</span> <span class="n">feature</span><span class="o">.</span><span class="n">get_data_partition</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>  <span class="c1"># GeoJSON FeatureCollection</span>
+<p>The API also serves the data in partitions. To retrieve the data partition
+by partition, read the partition layout first:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="n">metadata</span> <span class="o">=</span> <span class="n">feature</span><span class="o">.</span><span class="n">get_data_metadata</span><span class="p">()</span>
+</span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">metadata</span><span class="o">.</span><span class="n">total_features</span><span class="p">)</span>   <span class="c1"># 43</span>
+</span><span id="__span-25-3"><a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">metadata</span><span class="o">.</span><span class="n">partition_count</span><span class="p">)</span>  <span class="c1"># 1</span>
+</span><span id="__span-25-4"><a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>
+</span><span id="__span-25-5"><a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a><span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">metadata</span><span class="o">.</span><span class="n">partition_count</span><span class="p">):</span>
+</span><span id="__span-25-6"><a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>    <span class="n">partition</span> <span class="o">=</span> <span class="n">feature</span><span class="o">.</span><span class="n">get_data_partition</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>  <span class="c1"># GeoJSON FeatureCollection</span>
 </span></code></pre></div>
 <p>Data is only available once the feature is <code>"completed"</code> — earlier calls
 raise <code>UnprocessableEntityException</code>.</p>
+<h2 id="export-a-feature">Export a feature<a class="headerlink" href="#export-a-feature" title="Permanent link">&para;</a></h2>
+<p>To export a feature to a downloadable file and save it, call <code>export</code> with
+a format — <code>"parquet"</code> (the stored GeoParquet, zipped; default),
+<code>"geopackage"</code>, <code>"geodatabase"</code> (zipped), or <code>"shapefile"</code> (zipped) — and
+chain the export job's <code>wait</code> into <code>to_file</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="n">export</span> <span class="o">=</span> <span class="n">feature</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="nb">format</span><span class="o">=</span><span class="s2">&quot;geopackage&quot;</span><span class="p">)</span>
+</span><span id="__span-26-2"><a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="n">export</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="s2">&quot;roads.gpkg&quot;</span><span class="p">)</span>
+</span></code></pre></div>
+<p>For managing exports, see the <a href="../exports/">Exports guide</a>.</p>
 <h2 id="update-feature-properties">Update feature properties<a class="headerlink" href="#update-feature-properties" title="Permanent link">&para;</a></h2>
 <p>To modify a feature's name, description, or tags:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="n">feature</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;New Name&quot;</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;roads&quot;</span><span class="p">,</span> <span class="s2">&quot;osm&quot;</span><span class="p">])</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="n">feature</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;New Name&quot;</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;roads&quot;</span><span class="p">,</span> <span class="s2">&quot;osm&quot;</span><span class="p">])</span>
 </span></code></pre></div>
 <p><code>update</code> changes the feature in place and returns it. Only the fields you
 pass are sent; passing none makes no API call.</p>
 <h2 id="list-features">List features<a class="headerlink" href="#list-features" title="Permanent link">&para;</a></h2>
 <p>To list features in a domain:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="n">features</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">(</span><span class="n">domain</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="n">features</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">(</span><span class="n">domain</span><span class="p">)</span>
 </span></code></pre></div>
 <p>To list features across all your domains, omit the domain:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="n">all_features</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="n">all_features</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">()</span>
 </span></code></pre></div>
 <p>Narrow the results with filters:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="n">roads</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">feature_type</span><span class="o">=</span><span class="s2">&quot;road&quot;</span><span class="p">)</span>
-</span><span id="__span-28-2"><a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a><span class="n">buildings</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">feature_type</span><span class="o">=</span><span class="s2">&quot;building&quot;</span><span class="p">)</span>
-</span><span id="__span-28-3"><a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a><span class="n">crowns</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">feature_type</span><span class="o">=</span><span class="s2">&quot;crown&quot;</span><span class="p">)</span>
-</span><span id="__span-28-4"><a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a><span class="n">osm_features</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">product</span><span class="o">=</span><span class="s2">&quot;osm&quot;</span><span class="p">)</span>
-</span><span id="__span-28-5"><a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a><span class="n">tagged</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">tag</span><span class="o">=</span><span class="s2">&quot;roads&quot;</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="n">roads</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">feature_type</span><span class="o">=</span><span class="s2">&quot;road&quot;</span><span class="p">)</span>
+</span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a><span class="n">buildings</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">feature_type</span><span class="o">=</span><span class="s2">&quot;building&quot;</span><span class="p">)</span>
+</span><span id="__span-30-3"><a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a><span class="n">crowns</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">feature_type</span><span class="o">=</span><span class="s2">&quot;crown&quot;</span><span class="p">)</span>
+</span><span id="__span-30-4"><a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a><span class="n">osm_features</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">product</span><span class="o">=</span><span class="s2">&quot;osm&quot;</span><span class="p">)</span>
+</span><span id="__span-30-5"><a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a><span class="n">tagged</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="n">tag</span><span class="o">=</span><span class="s2">&quot;roads&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Sort a page by name, creation time, or modification time:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="n">newest_first</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">(</span>
-</span><span id="__span-29-2"><a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a>    <span class="n">domain</span><span class="p">,</span>
-</span><span id="__span-29-3"><a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a>    <span class="n">sort_by</span><span class="o">=</span><span class="s2">&quot;created_on&quot;</span><span class="p">,</span>
-</span><span id="__span-29-4"><a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a>    <span class="n">sort_order</span><span class="o">=</span><span class="s2">&quot;descending&quot;</span><span class="p">,</span>
-</span><span id="__span-29-5"><a id="__codelineno-29-5" name="__codelineno-29-5" href="#__codelineno-29-5"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="n">newest_first</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_features</span><span class="p">(</span>
+</span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>    <span class="n">domain</span><span class="p">,</span>
+</span><span id="__span-31-3"><a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a>    <span class="n">sort_by</span><span class="o">=</span><span class="s2">&quot;created_on&quot;</span><span class="p">,</span>
+</span><span id="__span-31-4"><a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a>    <span class="n">sort_order</span><span class="o">=</span><span class="s2">&quot;descending&quot;</span><span class="p">,</span>
+</span><span id="__span-31-5"><a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="delete-a-feature">Delete a feature<a class="headerlink" href="#delete-a-feature" title="Permanent link">&para;</a></h2>
 <p>To permanently delete a feature and its generated data:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="n">feature</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="n">feature</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
 </span></code></pre></div>
 <p>Deleting a domain with <code>domain.delete(force=True)</code> also deletes all of its
 features.</p>
 <h2 id="error-handling">Error handling<a class="headerlink" href="#error-handling" title="Permanent link">&para;</a></h2>
 <p>Wrapper functions and methods raise typed exceptions from
 <code>fastfuels_sdk.v2.exceptions</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">fastfuels_sdk.v2</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ff</span>
-</span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastfuels_sdk.v2.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span id="__span-31-3"><a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a>    <span class="n">NotFoundException</span><span class="p">,</span>
-</span><span id="__span-31-4"><a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a>    <span class="n">UnprocessableEntityException</span><span class="p">,</span>
-</span><span id="__span-31-5"><a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a><span class="p">)</span>
-</span><span id="__span-31-6"><a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a>
-</span><span id="__span-31-7"><a id="__codelineno-31-7" name="__codelineno-31-7" href="#__codelineno-31-7"></a><span class="k">try</span><span class="p">:</span>
-</span><span id="__span-31-8"><a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a>    <span class="n">feature</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">get_feature</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="s2">&quot;does-not-exist&quot;</span><span class="p">)</span>
-</span><span id="__span-31-9"><a id="__codelineno-31-9" name="__codelineno-31-9" href="#__codelineno-31-9"></a><span class="k">except</span> <span class="n">NotFoundException</span><span class="p">:</span>
-</span><span id="__span-31-10"><a id="__codelineno-31-10" name="__codelineno-31-10" href="#__codelineno-31-10"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;No such feature (or you don&#39;t have access to it)&quot;</span><span class="p">)</span>
-</span><span id="__span-31-11"><a id="__codelineno-31-11" name="__codelineno-31-11" href="#__codelineno-31-11"></a>
-</span><span id="__span-31-12"><a id="__codelineno-31-12" name="__codelineno-31-12" href="#__codelineno-31-12"></a><span class="k">try</span><span class="p">:</span>
-</span><span id="__span-31-13"><a id="__codelineno-31-13" name="__codelineno-31-13" href="#__codelineno-31-13"></a>    <span class="n">metadata</span> <span class="o">=</span> <span class="n">pending_feature</span><span class="o">.</span><span class="n">get_data_metadata</span><span class="p">()</span>
-</span><span id="__span-31-14"><a id="__codelineno-31-14" name="__codelineno-31-14" href="#__codelineno-31-14"></a><span class="k">except</span> <span class="n">UnprocessableEntityException</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-</span><span id="__span-31-15"><a id="__codelineno-31-15" name="__codelineno-31-15" href="#__codelineno-31-15"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">exc</span><span class="o">.</span><span class="n">detail</span><span class="p">)</span>
-</span><span id="__span-31-16"><a id="__codelineno-31-16" name="__codelineno-31-16" href="#__codelineno-31-16"></a>    <span class="c1"># features/36573c0205d147a08011693b7894c0fb status is &#39;pending&#39;,</span>
-</span><span id="__span-31-17"><a id="__codelineno-31-17" name="__codelineno-31-17" href="#__codelineno-31-17"></a>    <span class="c1"># expected &#39;completed&#39;.</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-33-1"><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">fastfuels_sdk.v2</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ff</span>
+</span><span id="__span-33-2"><a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastfuels_sdk.v2.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-33-3"><a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a>    <span class="n">NotFoundException</span><span class="p">,</span>
+</span><span id="__span-33-4"><a id="__codelineno-33-4" name="__codelineno-33-4" href="#__codelineno-33-4"></a>    <span class="n">UnprocessableEntityException</span><span class="p">,</span>
+</span><span id="__span-33-5"><a id="__codelineno-33-5" name="__codelineno-33-5" href="#__codelineno-33-5"></a><span class="p">)</span>
+</span><span id="__span-33-6"><a id="__codelineno-33-6" name="__codelineno-33-6" href="#__codelineno-33-6"></a>
+</span><span id="__span-33-7"><a id="__codelineno-33-7" name="__codelineno-33-7" href="#__codelineno-33-7"></a><span class="k">try</span><span class="p">:</span>
+</span><span id="__span-33-8"><a id="__codelineno-33-8" name="__codelineno-33-8" href="#__codelineno-33-8"></a>    <span class="n">feature</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">get_feature</span><span class="p">(</span><span class="n">domain</span><span class="p">,</span> <span class="s2">&quot;does-not-exist&quot;</span><span class="p">)</span>
+</span><span id="__span-33-9"><a id="__codelineno-33-9" name="__codelineno-33-9" href="#__codelineno-33-9"></a><span class="k">except</span> <span class="n">NotFoundException</span><span class="p">:</span>
+</span><span id="__span-33-10"><a id="__codelineno-33-10" name="__codelineno-33-10" href="#__codelineno-33-10"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;No such feature (or you don&#39;t have access to it)&quot;</span><span class="p">)</span>
+</span><span id="__span-33-11"><a id="__codelineno-33-11" name="__codelineno-33-11" href="#__codelineno-33-11"></a>
+</span><span id="__span-33-12"><a id="__codelineno-33-12" name="__codelineno-33-12" href="#__codelineno-33-12"></a><span class="k">try</span><span class="p">:</span>
+</span><span id="__span-33-13"><a id="__codelineno-33-13" name="__codelineno-33-13" href="#__codelineno-33-13"></a>    <span class="n">metadata</span> <span class="o">=</span> <span class="n">pending_feature</span><span class="o">.</span><span class="n">get_data_metadata</span><span class="p">()</span>
+</span><span id="__span-33-14"><a id="__codelineno-33-14" name="__codelineno-33-14" href="#__codelineno-33-14"></a><span class="k">except</span> <span class="n">UnprocessableEntityException</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+</span><span id="__span-33-15"><a id="__codelineno-33-15" name="__codelineno-33-15" href="#__codelineno-33-15"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">exc</span><span class="o">.</span><span class="n">detail</span><span class="p">)</span>
+</span><span id="__span-33-16"><a id="__codelineno-33-16" name="__codelineno-33-16" href="#__codelineno-33-16"></a>    <span class="c1"># features/36573c0205d147a08011693b7894c0fb status is &#39;pending&#39;,</span>
+</span><span id="__span-33-17"><a id="__codelineno-33-17" name="__codelineno-33-17" href="#__codelineno-33-17"></a>    <span class="c1"># expected &#39;completed&#39;.</span>
 </span></code></pre></div>
 
 
