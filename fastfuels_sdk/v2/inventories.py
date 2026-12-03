@@ -106,6 +106,25 @@ _UPLOAD_FORMATS = {
     ".gpkg": InventoryUploadFormat.GEOPACKAGE,
 }
 
+# Float columns of a tree inventory. The API writes a whole-number float
+# without a decimal point ("15", not "15.0"), so pd.read_csv would infer int64
+# for a partition whose values are all whole numbers. The data metadata gives
+# column names only, so the types live here. read_csv ignores keys that are
+# not in a partition's header. Integer columns (tree_id, FIA codes) are left
+# to inference.
+_FLOAT_COLUMNS = dict.fromkeys(
+    [
+        "x",
+        "y",
+        "dbh",
+        "height",
+        "crown_ratio",
+        "crown_base_height",
+        "crown_radius",
+    ],
+    "float64",
+)
+
 
 def _domain_id(domain) -> str:
     """Resolve a Domain object or a domain-id string to the id string."""
@@ -1050,7 +1069,7 @@ class Inventory(InventoryModel):
                 client=ensure_client(),
                 columns=",".join(columns) if columns is not None else UNSET,
             )
-            frames.append(pd.read_csv(StringIO(expect(response))))
+            frames.append(pd.read_csv(StringIO(expect(response)), dtype=_FLOAT_COLUMNS))
         if not frames:
             return pd.DataFrame(columns=columns or metadata.columns)
         return pd.concat(frames, ignore_index=True)
