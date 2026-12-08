@@ -849,6 +849,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Bundle grids for QUIC-Fire">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#export-surface-fuels-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Export surface fuels only
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1045,6 +1062,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Bundle grids for QUIC-Fire">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#export-surface-fuels-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Export surface fuels only
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1181,7 +1215,7 @@ if the API reports an alignment error.</p>
 <h2 id="bundle-grids-for-quic-fire">Bundle grids for QUIC-Fire<a class="headerlink" href="#bundle-grids-for-quic-fire" title="Permanent link">&para;</a></h2>
 <p><code>create_quicfire_export</code> packages surface fuel, canopy fuel, and
 (optionally) topography grids into a zip archive that QUIC-Fire loads
-directly. Each role is a <code>(grid, band)</code> pair; the five required roles
+directly. Each role is a <code>(grid, band)</code> pair; the five main roles
 produce <code>treesrhof.dat</code>, <code>treesmoist.dat</code>, and <code>treesfueldepth.dat</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">export</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">exports</span><span class="o">.</span><span class="n">create_quicfire_export</span><span class="p">(</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="n">domain</span><span class="p">,</span>
@@ -1211,7 +1245,8 @@ surface load and depth from an
 grid.</p>
 <p>Two optional roles extend the bundle: <code>topography=(grid, "elevation")</code>
 adds <code>topo.dat</code>, and the SAVR pair (<code>canopy_savr=</code> + <code>surface_savr=</code>,
-both or neither) adds <code>treesss.dat</code>.</p>
+both or neither) adds <code>treesss.dat</code>. To leave out the canopy, see
+<a href="#export-surface-fuels-only">Export surface fuels only</a>.</p>
 <p>The fire grid — the lattice everything is sliced onto — defaults to the
 domain bounding box at 2 m horizontal / 1 m vertical. Change it with
 <code>horizontal_resolution_m=</code> / <code>vertical_resolution_m=</code>, or define it from
@@ -1220,6 +1255,41 @@ lattice-aligned with the fire grid and cover its full extent — the
 exporter crops oversized grids by integer slicing but never resamples, so
 build the roles on the fire grid's lattice (see
 <a href="../creating-grids/#align-grids-to-each-other">Align grids to each other</a>).</p>
+<h3 id="export-surface-fuels-only">Export surface fuels only<a class="headerlink" href="#export-surface-fuels-only" title="Permanent link">&para;</a></h3>
+<p>To export a QUIC-Fire bundle with no canopy, leave out <code>canopy_bulk_density</code>
+and <code>canopy_moisture</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">export</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">exports</span><span class="o">.</span><span class="n">create_quicfire_export</span><span class="p">(</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">domain</span><span class="p">,</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="n">surface_fuel_load</span><span class="o">=</span><span class="p">(</span><span class="n">surface</span><span class="p">,</span> <span class="s2">&quot;fuel_load.1hr&quot;</span><span class="p">),</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="n">surface_fuel_depth</span><span class="o">=</span><span class="p">(</span><span class="n">surface</span><span class="p">,</span> <span class="s2">&quot;fuel_depth&quot;</span><span class="p">),</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="n">surface_moisture</span><span class="o">=</span><span class="p">(</span><span class="n">surface</span><span class="p">,</span> <span class="s2">&quot;fuel_moisture.1hr&quot;</span><span class="p">),</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Surface only&quot;</span><span class="p">,</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="p">)</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">path</span> <span class="o">=</span> <span class="n">export</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="s2">&quot;outputs/&quot;</span><span class="p">)</span>
+</span></code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="kn">import</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">zipfile</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="k">with</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">archive</span><span class="p">:</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="o">...</span>     <span class="n">fire_grid</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">archive</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">&quot;metadata.json&quot;</span><span class="p">))[</span><span class="s2">&quot;fire_grid&quot;</span><span class="p">]</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="o">&gt;&gt;&gt;</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">fire_grid</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;nx&quot;</span><span class="p">,</span> <span class="s2">&quot;ny&quot;</span><span class="p">,</span> <span class="s2">&quot;nz&quot;</span><span class="p">,</span> <span class="s2">&quot;dx&quot;</span><span class="p">,</span> <span class="s2">&quot;dz&quot;</span><span class="p">)}</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="p">{</span><span class="s1">&#39;nx&#39;</span><span class="p">:</span> <span class="mi">225</span><span class="p">,</span> <span class="s1">&#39;ny&#39;</span><span class="p">:</span> <span class="mi">136</span><span class="p">,</span> <span class="s1">&#39;nz&#39;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s1">&#39;dx&#39;</span><span class="p">:</span> <span class="mf">2.0</span><span class="p">,</span> <span class="s1">&#39;dz&#39;</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">}</span>
+</span></code></pre></div>
+<p>The fire grid has one layer (<code>nz = 1</code>), and each <code>.dat</code> file holds one
+<code>ny * nx</code> record. Give both canopy roles or neither; the API rejects a
+request with only one. In a surface-only export, give <code>surface_savr=</code> alone
+to add <code>treesss.dat</code>; <code>canopy_savr=</code> is rejected.</p>
+<p>To set the layer height, pass <code>vertical_resolution_m=</code>. It also works with
+<code>align_to=&lt;grid&gt;</code>, which takes the horizontal lattice from that grid:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">export</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">exports</span><span class="o">.</span><span class="n">create_quicfire_export</span><span class="p">(</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>    <span class="n">domain</span><span class="p">,</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>    <span class="n">surface_fuel_load</span><span class="o">=</span><span class="p">(</span><span class="n">surface</span><span class="p">,</span> <span class="s2">&quot;fuel_load.1hr&quot;</span><span class="p">),</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="n">surface_fuel_depth</span><span class="o">=</span><span class="p">(</span><span class="n">surface</span><span class="p">,</span> <span class="s2">&quot;fuel_depth&quot;</span><span class="p">),</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="n">surface_moisture</span><span class="o">=</span><span class="p">(</span><span class="n">surface</span><span class="p">,</span> <span class="s2">&quot;fuel_moisture.1hr&quot;</span><span class="p">),</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="n">align_to</span><span class="o">=</span><span class="n">surface</span><span class="p">,</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>    <span class="n">vertical_resolution_m</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="p">)</span>
+</span></code></pre></div>
+<p>With the canopy roles, <code>vertical_resolution_m</code> must equal the canopy grid's
+vertical resolution.</p>
 <h2 id="work-with-an-export-you-hold">Work with an export you hold<a class="headerlink" href="#work-with-an-export-you-hold" title="Permanent link">&para;</a></h2>
 <p>An <code>Export</code> is a job resource like any other: <code>wait(timeout=, verbose=)</code>
 polls it to a terminal status (raising <code>JobFailedError</code> on failure),
@@ -1228,36 +1298,36 @@ edits its metadata, and <code>delete()</code> removes it along with the packaged
 file.</p>
 <p>The signed download URL fills in on completion and expires after
 <code>expiration_days</code> (max 7, the default):</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">export</span><span class="o">.</span><span class="n">signed_url</span><span class="p">[:</span><span class="mi">50</span><span class="p">]</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="s1">&#39;https://storage.googleapis.com/silvx-fastfuels-exp&#39;</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">export</span><span class="o">.</span><span class="n">expires_on</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">datetime</span><span class="o">.</span><span class="n">datetime</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">17</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">46</span><span class="p">,</span> <span class="mi">885537</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">datetime</span><span class="o">.</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">export</span><span class="o">.</span><span class="n">signed_url</span><span class="p">[:</span><span class="mi">50</span><span class="p">]</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="s1">&#39;https://storage.googleapis.com/silvx-fastfuels-exp&#39;</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">export</span><span class="o">.</span><span class="n">expires_on</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">datetime</span><span class="o">.</span><span class="n">datetime</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">17</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">46</span><span class="p">,</span> <span class="mi">885537</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">datetime</span><span class="o">.</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Downloading before the job completes raises a <code>ValueError</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">pending_export</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="s2">&quot;outputs/&quot;</span><span class="p">)</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="ne">ValueError</span><span class="p">:</span> <span class="n">Cannot</span> <span class="n">download</span> <span class="n">an</span> <span class="n">export</span> <span class="k">with</span> <span class="n">status</span> <span class="s1">&#39;pending&#39;</span><span class="o">.</span> <span class="n">Call</span> <span class="o">.</span><span class="n">wait</span><span class="p">()</span> <span class="n">until</span> <span class="n">it</span> <span class="n">completes</span> <span class="n">first</span><span class="o">.</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">pending_export</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="s2">&quot;outputs/&quot;</span><span class="p">)</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="ne">ValueError</span><span class="p">:</span> <span class="n">Cannot</span> <span class="n">download</span> <span class="n">an</span> <span class="n">export</span> <span class="k">with</span> <span class="n">status</span> <span class="s1">&#39;pending&#39;</span><span class="o">.</span> <span class="n">Call</span> <span class="o">.</span><span class="n">wait</span><span class="p">()</span> <span class="n">until</span> <span class="n">it</span> <span class="n">completes</span> <span class="n">first</span><span class="o">.</span>
 </span></code></pre></div>
 <p>Exports are addressed by their ID alone — no domain in the path:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">export</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">get_export</span><span class="p">(</span><span class="s2">&quot;4a56bae0cd5e481aa1617cb894a9a7f3&quot;</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">export</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">get_export</span><span class="p">(</span><span class="s2">&quot;4a56bae0cd5e481aa1617cb894a9a7f3&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="list-exports">List exports<a class="headerlink" href="#list-exports" title="Permanent link">&para;</a></h2>
 <p>To list your exports, optionally narrowed to a domain, a source name
 (the format, <code>"landscape"</code>, or <code>"quicfire"</code>), or a tag:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">exports</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_exports</span><span class="p">(</span><span class="n">domain</span><span class="p">)</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">landscapes</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_exports</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="s2">&quot;landscape&quot;</span><span class="p">)</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">bundles</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_exports</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="s2">&quot;quicfire&quot;</span><span class="p">)</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">tagged</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_exports</span><span class="p">(</span><span class="n">tag</span><span class="o">=</span><span class="s2">&quot;run-42&quot;</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">exports</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_exports</span><span class="p">(</span><span class="n">domain</span><span class="p">)</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">landscapes</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_exports</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="s2">&quot;landscape&quot;</span><span class="p">)</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">bundles</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_exports</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="s2">&quot;quicfire&quot;</span><span class="p">)</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">tagged</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">list_exports</span><span class="p">(</span><span class="n">tag</span><span class="o">=</span><span class="s2">&quot;run-42&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="error-handling">Error handling<a class="headerlink" href="#error-handling" title="Permanent link">&para;</a></h2>
 <p>Wrapper functions and methods raise typed exceptions from
 <code>fastfuels_sdk.v2.exceptions</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">fastfuels_sdk.v2</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ff</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastfuels_sdk.v2.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">NotFoundException</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="k">try</span><span class="p">:</span>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>    <span class="n">export</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">get_export</span><span class="p">(</span><span class="s2">&quot;does-not-exist&quot;</span><span class="p">)</span>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="k">except</span> <span class="n">NotFoundException</span><span class="p">:</span>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;No such export (or you don&#39;t have access to it)&quot;</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">fastfuels_sdk.v2</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ff</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastfuels_sdk.v2.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">NotFoundException</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="k">try</span><span class="p">:</span>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>    <span class="n">export</span> <span class="o">=</span> <span class="n">ff</span><span class="o">.</span><span class="n">get_export</span><span class="p">(</span><span class="s2">&quot;does-not-exist&quot;</span><span class="p">)</span>
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="k">except</span> <span class="n">NotFoundException</span><span class="p">:</span>
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;No such export (or you don&#39;t have access to it)&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <ul>
