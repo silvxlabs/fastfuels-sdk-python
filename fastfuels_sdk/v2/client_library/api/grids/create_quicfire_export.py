@@ -78,13 +78,16 @@ def sync_detailed(
 ) -> Response[Export | HTTPValidationError | QuotaExceededDetail]:
     """Export combined fuel + topography grids to QUIC-Fire format
 
-     Bundle surface fuel + canopy fuel + (optional) topography grids into a
-    QUIC-Fire-loadable zip archive.
+     Bundle surface fuel + (optional) canopy fuel + (optional) topography
+    grids into a QUIC-Fire-loadable zip archive.
 
     The output zip contains `treesrhof.dat`, `treesmoist.dat`,
     `treesfueldepth.dat`, `metadata.json`, and `domain.geojson` always; plus
     `topo.dat` when a topography role is provided, plus `treesss.dat` when
-    both canopy and surface SAVR roles are provided.
+    SAVR roles are provided.
+
+    Omit both canopy roles for a surface-only export. Every `.dat` file then
+    has one layer (`nz = 1`) holding the surface fuel.
 
     Returns an Export resource with status `pending`. Poll
     `GET /exports/{export_id}` until status is `completed` to retrieve the
@@ -94,9 +97,13 @@ def sync_detailed(
         domain_id (str):
         body (QuicfireExportRequest): Request body for creating a QUIC-Fire combined export.
 
-            Five required roles produce `treesrhof.dat`, `treesmoist.dat`, and
-            `treesfueldepth.dat`. `topography` (optional) produces `topo.dat`. The
-            SAVR pair (optional, both-or-neither) produces `treesss.dat`.
+            The three surface roles (required) and the canopy pair (optional,
+            both-or-neither) produce `treesrhof.dat`, `treesmoist.dat`, and
+            `treesfueldepth.dat`. `topography` (optional) produces `topo.dat`. SAVR
+            (optional) produces `treesss.dat`.
+
+            Omit both canopy roles for a surface-only export: every `.dat` file then
+            has one layer (`nz = 1`) holding the surface fuel.
 
             The fire grid is defined by the `alignment` field — either the Domain
             bounding box padded to `(dx, dy)` (with `dz` vertical), or the lattice
@@ -113,8 +120,9 @@ def sync_detailed(
             export at 1 m, for example, set `dx`/`dy` to 1 and build all role grids at
             1 m (2D grids at 1 m via their `alignment.resolution`, and the 3D tree
             grid at 1 m via `resolution.horizontal` — 3D grids cannot be resampled).
-            The same holds vertically: `alignment.dz` must equal the 3D tree grid's
-            `resolution.vertical`, or the request is rejected with 422.
+            The same holds vertically: with canopy roles, `alignment.dz` must equal
+            the 3D tree grid's `resolution.vertical`, or the request is rejected with
+            422.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -144,13 +152,16 @@ def sync(
 ) -> Export | HTTPValidationError | QuotaExceededDetail | None:
     """Export combined fuel + topography grids to QUIC-Fire format
 
-     Bundle surface fuel + canopy fuel + (optional) topography grids into a
-    QUIC-Fire-loadable zip archive.
+     Bundle surface fuel + (optional) canopy fuel + (optional) topography
+    grids into a QUIC-Fire-loadable zip archive.
 
     The output zip contains `treesrhof.dat`, `treesmoist.dat`,
     `treesfueldepth.dat`, `metadata.json`, and `domain.geojson` always; plus
     `topo.dat` when a topography role is provided, plus `treesss.dat` when
-    both canopy and surface SAVR roles are provided.
+    SAVR roles are provided.
+
+    Omit both canopy roles for a surface-only export. Every `.dat` file then
+    has one layer (`nz = 1`) holding the surface fuel.
 
     Returns an Export resource with status `pending`. Poll
     `GET /exports/{export_id}` until status is `completed` to retrieve the
@@ -160,9 +171,13 @@ def sync(
         domain_id (str):
         body (QuicfireExportRequest): Request body for creating a QUIC-Fire combined export.
 
-            Five required roles produce `treesrhof.dat`, `treesmoist.dat`, and
-            `treesfueldepth.dat`. `topography` (optional) produces `topo.dat`. The
-            SAVR pair (optional, both-or-neither) produces `treesss.dat`.
+            The three surface roles (required) and the canopy pair (optional,
+            both-or-neither) produce `treesrhof.dat`, `treesmoist.dat`, and
+            `treesfueldepth.dat`. `topography` (optional) produces `topo.dat`. SAVR
+            (optional) produces `treesss.dat`.
+
+            Omit both canopy roles for a surface-only export: every `.dat` file then
+            has one layer (`nz = 1`) holding the surface fuel.
 
             The fire grid is defined by the `alignment` field — either the Domain
             bounding box padded to `(dx, dy)` (with `dz` vertical), or the lattice
@@ -179,8 +194,9 @@ def sync(
             export at 1 m, for example, set `dx`/`dy` to 1 and build all role grids at
             1 m (2D grids at 1 m via their `alignment.resolution`, and the 3D tree
             grid at 1 m via `resolution.horizontal` — 3D grids cannot be resampled).
-            The same holds vertically: `alignment.dz` must equal the 3D tree grid's
-            `resolution.vertical`, or the request is rejected with 422.
+            The same holds vertically: with canopy roles, `alignment.dz` must equal
+            the 3D tree grid's `resolution.vertical`, or the request is rejected with
+            422.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -205,13 +221,16 @@ async def asyncio_detailed(
 ) -> Response[Export | HTTPValidationError | QuotaExceededDetail]:
     """Export combined fuel + topography grids to QUIC-Fire format
 
-     Bundle surface fuel + canopy fuel + (optional) topography grids into a
-    QUIC-Fire-loadable zip archive.
+     Bundle surface fuel + (optional) canopy fuel + (optional) topography
+    grids into a QUIC-Fire-loadable zip archive.
 
     The output zip contains `treesrhof.dat`, `treesmoist.dat`,
     `treesfueldepth.dat`, `metadata.json`, and `domain.geojson` always; plus
     `topo.dat` when a topography role is provided, plus `treesss.dat` when
-    both canopy and surface SAVR roles are provided.
+    SAVR roles are provided.
+
+    Omit both canopy roles for a surface-only export. Every `.dat` file then
+    has one layer (`nz = 1`) holding the surface fuel.
 
     Returns an Export resource with status `pending`. Poll
     `GET /exports/{export_id}` until status is `completed` to retrieve the
@@ -221,9 +240,13 @@ async def asyncio_detailed(
         domain_id (str):
         body (QuicfireExportRequest): Request body for creating a QUIC-Fire combined export.
 
-            Five required roles produce `treesrhof.dat`, `treesmoist.dat`, and
-            `treesfueldepth.dat`. `topography` (optional) produces `topo.dat`. The
-            SAVR pair (optional, both-or-neither) produces `treesss.dat`.
+            The three surface roles (required) and the canopy pair (optional,
+            both-or-neither) produce `treesrhof.dat`, `treesmoist.dat`, and
+            `treesfueldepth.dat`. `topography` (optional) produces `topo.dat`. SAVR
+            (optional) produces `treesss.dat`.
+
+            Omit both canopy roles for a surface-only export: every `.dat` file then
+            has one layer (`nz = 1`) holding the surface fuel.
 
             The fire grid is defined by the `alignment` field — either the Domain
             bounding box padded to `(dx, dy)` (with `dz` vertical), or the lattice
@@ -240,8 +263,9 @@ async def asyncio_detailed(
             export at 1 m, for example, set `dx`/`dy` to 1 and build all role grids at
             1 m (2D grids at 1 m via their `alignment.resolution`, and the 3D tree
             grid at 1 m via `resolution.horizontal` — 3D grids cannot be resampled).
-            The same holds vertically: `alignment.dz` must equal the 3D tree grid's
-            `resolution.vertical`, or the request is rejected with 422.
+            The same holds vertically: with canopy roles, `alignment.dz` must equal
+            the 3D tree grid's `resolution.vertical`, or the request is rejected with
+            422.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -269,13 +293,16 @@ async def asyncio(
 ) -> Export | HTTPValidationError | QuotaExceededDetail | None:
     """Export combined fuel + topography grids to QUIC-Fire format
 
-     Bundle surface fuel + canopy fuel + (optional) topography grids into a
-    QUIC-Fire-loadable zip archive.
+     Bundle surface fuel + (optional) canopy fuel + (optional) topography
+    grids into a QUIC-Fire-loadable zip archive.
 
     The output zip contains `treesrhof.dat`, `treesmoist.dat`,
     `treesfueldepth.dat`, `metadata.json`, and `domain.geojson` always; plus
     `topo.dat` when a topography role is provided, plus `treesss.dat` when
-    both canopy and surface SAVR roles are provided.
+    SAVR roles are provided.
+
+    Omit both canopy roles for a surface-only export. Every `.dat` file then
+    has one layer (`nz = 1`) holding the surface fuel.
 
     Returns an Export resource with status `pending`. Poll
     `GET /exports/{export_id}` until status is `completed` to retrieve the
@@ -285,9 +312,13 @@ async def asyncio(
         domain_id (str):
         body (QuicfireExportRequest): Request body for creating a QUIC-Fire combined export.
 
-            Five required roles produce `treesrhof.dat`, `treesmoist.dat`, and
-            `treesfueldepth.dat`. `topography` (optional) produces `topo.dat`. The
-            SAVR pair (optional, both-or-neither) produces `treesss.dat`.
+            The three surface roles (required) and the canopy pair (optional,
+            both-or-neither) produce `treesrhof.dat`, `treesmoist.dat`, and
+            `treesfueldepth.dat`. `topography` (optional) produces `topo.dat`. SAVR
+            (optional) produces `treesss.dat`.
+
+            Omit both canopy roles for a surface-only export: every `.dat` file then
+            has one layer (`nz = 1`) holding the surface fuel.
 
             The fire grid is defined by the `alignment` field — either the Domain
             bounding box padded to `(dx, dy)` (with `dz` vertical), or the lattice
@@ -304,8 +335,9 @@ async def asyncio(
             export at 1 m, for example, set `dx`/`dy` to 1 and build all role grids at
             1 m (2D grids at 1 m via their `alignment.resolution`, and the 3D tree
             grid at 1 m via `resolution.horizontal` — 3D grids cannot be resampled).
-            The same holds vertically: `alignment.dz` must equal the 3D tree grid's
-            `resolution.vertical`, or the request is rejected with 422.
+            The same holds vertically: with canopy roles, `alignment.dz` must equal
+            the 3D tree grid's `resolution.vertical`, or the request is rejected with
+            422.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

@@ -479,11 +479,11 @@ def create_landscape_export(
 
 def create_quicfire_export(
     domain,
-    canopy_bulk_density: Tuple,
-    canopy_moisture: Tuple,
     surface_fuel_load: Tuple,
     surface_fuel_depth: Tuple,
     surface_moisture: Tuple,
+    canopy_bulk_density: Optional[Tuple] = None,
+    canopy_moisture: Optional[Tuple] = None,
     topography: Optional[Tuple] = None,
     canopy_savr: Optional[Tuple] = None,
     surface_savr: Optional[Tuple] = None,
@@ -501,8 +501,11 @@ def create_quicfire_export(
     Packages the grids into a QUIC-Fire-loadable zip archive containing
     ``treesrhof.dat``, ``treesmoist.dat``, ``treesfueldepth.dat``,
     ``metadata.json``, and ``domain.geojson`` — plus ``topo.dat`` when
-    ``topography`` is given, and ``treesss.dat`` when both SAVR roles are
-    given.
+    ``topography`` is given, and ``treesss.dat`` when SAVR roles are given.
+
+    With the canopy roles, the fire grid has the canopy grid's layers. Without
+    them, the export is surface-only: the fire grid has one layer (``nz = 1``)
+    and each ``.dat`` file holds a single 2D record.
 
     Each grid role is a ``(grid, band)`` pair naming the grid (or its id)
     and the band to read. Every role grid must be lattice-aligned with the
@@ -513,33 +516,40 @@ def create_quicfire_export(
     ----------
     domain : Domain or str
         The domain (or its id) the grids belong to.
-    canopy_bulk_density : tuple
-        ``(grid, band)`` for 3D canopy bulk density (kg/m³).
-    canopy_moisture : tuple
-        ``(grid, band)`` for 3D canopy fuel moisture.
     surface_fuel_load : tuple
         ``(grid, band)`` for 2D surface fuel load (kg/m²).
     surface_fuel_depth : tuple
         ``(grid, band)`` for 2D surface fuel depth (m).
     surface_moisture : tuple
         ``(grid, band)`` for 2D surface fuel moisture.
+    canopy_bulk_density : tuple, optional
+        ``(grid, band)`` for 3D canopy bulk density (kg/m³).
+    canopy_moisture : tuple, optional
+        ``(grid, band)`` for 3D canopy fuel moisture. Give both canopy roles
+        or neither.
     topography : tuple, optional
         ``(grid, band)`` for elevation; produces ``topo.dat``.
     canopy_savr, surface_savr : tuple, optional
-        ``(grid, band)`` for surface-area-to-volume ratio. Give both or
-        neither; together they produce ``treesss.dat``.
+        ``(grid, band)`` for surface-area-to-volume ratio; produces
+        ``treesss.dat``. With the canopy roles, give both or neither. In a
+        surface-only export, give ``surface_savr`` alone; ``canopy_savr`` is
+        rejected.
     horizontal_resolution_m : float, optional
         Fire-grid cell size (x and y) in meters when anchoring to the
         domain bounding box (API default 2.0). Mutually exclusive with
         ``align_to``.
     vertical_resolution_m : float, optional
-        Fire-grid vertical cell size in meters (API default 1.0).
-        Mutually exclusive with ``align_to``.
+        Fire-grid vertical cell size in meters (API default 1.0). With
+        ``align_to`` and the canopy roles, it must equal the canopy grid's
+        vertical resolution.
     align_to : Grid or str, optional
-        Define the fire grid by an existing grid's lattice instead.
+        Define the fire grid's horizontal lattice by an existing grid
+        instead. Can be combined with ``vertical_resolution_m``, but not
+        with ``horizontal_resolution_m``.
     moist_merge : str, optional
         How surface and canopy moisture merge in shared cells: "max"
-        (API default) or "weighted_avg".
+        (API default) or "weighted_avg". Has no effect in a surface-only
+        export.
     expiration_days : int, optional
         Days until the signed download URL expires (max 7, default 7).
     name, description : str, optional
@@ -557,7 +567,10 @@ def create_quicfire_export(
     Raises
     ------
     ValueError
-        If ``align_to`` is combined with a resolution argument.
+        If ``align_to`` is combined with ``horizontal_resolution_m``.
+    UnprocessableEntityException
+        If only one canopy role is given, or a role grid is not aligned with
+        or does not cover the fire grid.
 
     Examples
     --------
@@ -570,14 +583,26 @@ def create_quicfire_export(
     ...     surface_moisture=(surface_moist, "fuel_moisture"),
     ... )
     >>> export.wait().to_file("quicfire.zip")
+
+    A surface-only export omits the canopy roles:
+
+    >>> export = ff.exports.create_quicfire_export(
+    ...     domain,
+    ...     surface_fuel_load=(surface, "fuel_load.fine_dead"),
+    ...     surface_fuel_depth=(surface, "fuel_depth"),
+    ...     surface_moisture=(surface_moist, "fuel_moisture"),
+    ... )
+    >>> export.wait().to_file("quicfire_surface.zip")
     """
     if align_to is not None:
-        if horizontal_resolution_m is not None or vertical_resolution_m is not None:
+        if horizontal_resolution_m is not None:
             raise ValueError(
-                "Specify either align_to or the resolution arguments, not both."
+                "Specify either align_to or horizontal_resolution_m, not both."
             )
         alignment = QUICFireExportAlignmentGridTarget(
-            target="grid", grid_id=_domain_id(align_to)
+            target="grid",
+            grid_id=_domain_id(align_to),
+            dz=_opt(vertical_resolution_m),
         )
     elif horizontal_resolution_m is not None or vertical_resolution_m is not None:
         alignment = QUICFireExportAlignmentDomainTarget(
@@ -589,8 +614,16 @@ def create_quicfire_export(
         alignment = UNSET
 
     request_body = QuicfireExportRequest(
-        canopy_bulk_density=_field_source(canopy_bulk_density, "canopy_bulk_density"),
-        canopy_moisture=_field_source(canopy_moisture, "canopy_moisture"),
+        canopy_bulk_density=(
+            _field_source(canopy_bulk_density, "canopy_bulk_density")
+            if canopy_bulk_density is not None
+            else UNSET
+        ),
+        canopy_moisture=(
+            _field_source(canopy_moisture, "canopy_moisture")
+            if canopy_moisture is not None
+            else UNSET
+        ),
         surface_fuel_load=_field_source(surface_fuel_load, "surface_fuel_load"),
         surface_fuel_depth=_field_source(surface_fuel_depth, "surface_fuel_depth"),
         surface_moisture=_field_source(surface_moisture, "surface_moisture"),
