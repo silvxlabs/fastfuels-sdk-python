@@ -12,6 +12,8 @@ from typing import (
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 T = TypeVar("T", bound="QUICFireExportAlignmentGridTarget")
 
 
@@ -21,23 +23,33 @@ class QUICFireExportAlignmentGridTarget:
 
     Useful when role grids share a non-Domain-anchored lattice (e.g. all
     chained off a `target="native"` master grid). The referenced grid's
-    CRS, transform, and shape become the fire grid's horizontal lattice;
-    vertical cell size and layer count are taken from the canopy grid.
+    CRS, transform, and shape become the fire grid's horizontal lattice.
+    The layer count is taken from the canopy grid (1 with no canopy).
 
         Attributes:
             target (Literal['grid']):
             grid_id (str): Existing grid whose horizontal lattice (CRS, transform, shape) the fire grid should match
                 exactly.
+            dz (float | None | Unset): Vertical fire-grid cell size, in meters. If omitted, the 3D tree grid's
+                `resolution.vertical` is used, or 1 m for a surface-only export. When set with canopy roles, it must equal the
+                tree grid's `resolution.vertical`, or the request is rejected with 422.
     """
 
     target: Literal["grid"]
     grid_id: str
+    dz: float | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         target = self.target
 
         grid_id = self.grid_id
+
+        dz: float | None | Unset
+        if isinstance(self.dz, Unset):
+            dz = UNSET
+        else:
+            dz = self.dz
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -47,6 +59,8 @@ class QUICFireExportAlignmentGridTarget:
                 "grid_id": grid_id,
             }
         )
+        if dz is not UNSET:
+            field_dict["dz"] = dz
 
         return field_dict
 
@@ -59,9 +73,19 @@ class QUICFireExportAlignmentGridTarget:
 
         grid_id = d.pop("grid_id")
 
+        def _parse_dz(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        dz = _parse_dz(d.pop("dz", UNSET))
+
         quic_fire_export_alignment_grid_target = cls(
             target=target,
             grid_id=grid_id,
+            dz=dz,
         )
 
         quic_fire_export_alignment_grid_target.additional_properties = d

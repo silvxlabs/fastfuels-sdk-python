@@ -33,9 +33,9 @@ class QUICFireExportAlignmentDomainTarget:
                 Default: 2.0.
             dy (float | Unset): Horizontal fire-grid cell size in y (UTM north-south), in meters. Must equal `dx` — non-
                 square fire-grid cells are not supported. Default: 2.0.
-            dz (float | Unset): Vertical fire-grid cell size, in meters. QUIC-Fire recommends 1 m. Must equal the 3D tree
-                grid's voxelization vertical resolution (`resolution.vertical`): the exporter never resamples vertically, so a
-                mismatch is rejected with 422 rather than silently applied. Default: 1.0.
+            dz (float | Unset): Vertical fire-grid cell size, in meters. QUIC-Fire recommends 1 m. With canopy roles, must
+                equal the 3D tree grid's voxelization vertical resolution (`resolution.vertical`): the exporter never resamples
+                vertically, so a mismatch is rejected with 422 rather than silently applied. Default: 1.0.
     """
 
     target: Literal["domain"] | Unset = "domain"
