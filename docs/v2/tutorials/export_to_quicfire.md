@@ -322,6 +322,8 @@ trees along the way.
 
 - Swap in your own region by changing the polygon in
   [Step 2](#step-2-define-a-region-of-interest).
+- Export surface fuels without a canopy — see
+  [Export surface fuels only](../guides/exports.md#export-surface-fuels-only).
 - Mask building footprints as well — see
   [Create a building feature from Overture Maps](../guides/features.md#create-a-building-feature-from-overture-maps)
   and [Mask out features](../guides/creating-grids.md#mask-out-features).

@@ -90,7 +90,7 @@ if the API reports an alignment error.
 
 `create_quicfire_export` packages surface fuel, canopy fuel, and
 (optionally) topography grids into a zip archive that QUIC-Fire loads
-directly. Each role is a `(grid, band)` pair; the five required roles
+directly. Each role is a `(grid, band)` pair; the five main roles
 produce `treesrhof.dat`, `treesmoist.dat`, and `treesfueldepth.dat`:
 
 ```python
@@ -126,7 +126,8 @@ grid.
 
 Two optional roles extend the bundle: `topography=(grid, "elevation")`
 adds `topo.dat`, and the SAVR pair (`canopy_savr=` + `surface_savr=`,
-both or neither) adds `treesss.dat`.
+both or neither) adds `treesss.dat`. To leave out the canopy, see
+[Export surface fuels only](#export-surface-fuels-only).
 
 The fire grid — the lattice everything is sliced onto — defaults to the
 domain bounding box at 2 m horizontal / 1 m vertical. Change it with
@@ -136,6 +137,52 @@ lattice-aligned with the fire grid and cover its full extent — the
 exporter crops oversized grids by integer slicing but never resamples, so
 build the roles on the fire grid's lattice (see
 [Align grids to each other](creating-grids.md#align-grids-to-each-other)).
+
+### Export surface fuels only
+
+To export a QUIC-Fire bundle with no canopy, leave out `canopy_bulk_density`
+and `canopy_moisture`:
+
+```python
+export = ff.exports.create_quicfire_export(
+    domain,
+    surface_fuel_load=(surface, "fuel_load.1hr"),
+    surface_fuel_depth=(surface, "fuel_depth"),
+    surface_moisture=(surface, "fuel_moisture.1hr"),
+    name="Surface only",
+)
+path = export.wait().to_file("outputs/")
+```
+
+```python
+>>> import json, zipfile
+>>> with zipfile.ZipFile(path) as archive:
+...     fire_grid = json.loads(archive.read("metadata.json"))["fire_grid"]
+>>> {key: fire_grid[key] for key in ("nx", "ny", "nz", "dx", "dz")}
+{'nx': 225, 'ny': 136, 'nz': 1, 'dx': 2.0, 'dz': 1.0}
+```
+
+The fire grid has one layer (`nz = 1`), and each `.dat` file holds one
+`ny * nx` record. Give both canopy roles or neither; the API rejects a
+request with only one. In a surface-only export, give `surface_savr=` alone
+to add `treesss.dat`; `canopy_savr=` is rejected.
+
+To set the layer height, pass `vertical_resolution_m=`. It also works with
+`align_to=<grid>`, which takes the horizontal lattice from that grid:
+
+```python
+export = ff.exports.create_quicfire_export(
+    domain,
+    surface_fuel_load=(surface, "fuel_load.1hr"),
+    surface_fuel_depth=(surface, "fuel_depth"),
+    surface_moisture=(surface, "fuel_moisture.1hr"),
+    align_to=surface,
+    vertical_resolution_m=0.5,
+)
+```
+
+With the canopy roles, `vertical_resolution_m` must equal the canopy grid's
+vertical resolution.
 
 ## Work with an export you hold
 
