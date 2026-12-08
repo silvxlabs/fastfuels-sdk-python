@@ -445,6 +445,144 @@ class TestQuicfireExport:
                 horizontal_resolution_m=2.0,
             )
 
+    @staticmethod
+    def _mock_endpoint(monkeypatch):
+        captured = {}
+        response = Response(
+            status_code=HTTPStatus.CREATED,
+            content=b"",
+            headers={},
+            parsed=_pending_export_model(),
+        )
+
+        def fake_create(domain_id, *, client, body):
+            captured.update(domain_id=domain_id, body=body)
+            return response
+
+        monkeypatch.setattr("fastfuels_sdk.v2.exports.ensure_client", lambda: object())
+        monkeypatch.setattr(
+            "fastfuels_sdk.v2.exports.create_quicfire_export_endpoint.sync_detailed",
+            fake_create,
+        )
+        return captured
+
+    def test_grid_alignment_sends_dz(self, monkeypatch):
+        captured = self._mock_endpoint(monkeypatch)
+
+        create_quicfire_export(
+            "domain-id",
+            surface_fuel_load=("g", "fuel_load.1hr"),
+            surface_fuel_depth=("g", "fuel_depth"),
+            surface_moisture=("g", "fuel_moisture.1hr"),
+            align_to=SimpleNamespace(id="master-grid"),
+            vertical_resolution_m=0.5,
+        )
+
+        assert captured["body"].alignment.to_dict() == {
+            "target": "grid",
+            "grid_id": "master-grid",
+            "dz": 0.5,
+        }
+        assert captured["body"].canopy_bulk_density is UNSET
+        assert captured["body"].canopy_moisture is UNSET
+
+    def test_grid_alignment_without_dz_omits_it(self, monkeypatch):
+        captured = self._mock_endpoint(monkeypatch)
+
+        create_quicfire_export(
+            "domain-id",
+            surface_fuel_load=("g", "fuel_load.1hr"),
+            surface_fuel_depth=("g", "fuel_depth"),
+            surface_moisture=("g", "fuel_moisture.1hr"),
+            align_to=SimpleNamespace(id="master-grid"),
+        )
+
+        assert captured["body"].alignment.to_dict() == {
+            "target": "grid",
+            "grid_id": "master-grid",
+        }
+
+    def test_horizontal_resolution_with_align_to_is_an_error(self):
+        with pytest.raises(ValueError, match="horizontal_resolution_m"):
+            create_quicfire_export(
+                "domain-id",
+                surface_fuel_load=("g", "fuel_load.1hr"),
+                surface_fuel_depth=("g", "fuel_depth"),
+                surface_moisture=("g", "fuel_moisture.1hr"),
+                align_to="master-grid",
+                horizontal_resolution_m=2.0,
+            )
+
+    def test_all_keyword_call_builds_canopy_roles(self, monkeypatch):
+        captured = self._mock_endpoint(monkeypatch)
+
+        create_quicfire_export(
+            domain="domain-id",
+            canopy_bulk_density=("vox", "bulk_density.foliage.live"),
+            canopy_moisture=("vox", "fuel_moisture.live"),
+            surface_fuel_load=("g", "fuel_load.1hr"),
+            surface_fuel_depth=("g", "fuel_depth"),
+            surface_moisture=("g", "fuel_moisture.1hr"),
+            topography=("topo", "elevation"),
+            canopy_savr=("vox", "savr"),
+            surface_savr=("g", "savr"),
+            horizontal_resolution_m=2.0,
+            vertical_resolution_m=1.0,
+            moist_merge="max",
+        )
+
+        body = captured["body"]
+        assert body.canopy_bulk_density.to_dict() == {
+            "grid_id": "vox",
+            "band": "bulk_density.foliage.live",
+        }
+        assert body.canopy_moisture.grid_id == "vox"
+        assert body.surface_fuel_load.grid_id == "g"
+        assert body.alignment.dz == 1.0
+
+    def test_one_canopy_role_is_rejected_by_api(
+        self, real_dispatch, test_domain, completed_voxel_grid, surface_grid
+    ):
+        with pytest.raises(UnprocessableEntityException):
+            create_quicfire_export(
+                test_domain,
+                surface_fuel_load=(surface_grid, "fuel_load.1hr"),
+                surface_fuel_depth=(surface_grid, "fuel_depth"),
+                surface_moisture=(surface_grid, "fuel_moisture.1hr"),
+                canopy_bulk_density=(completed_voxel_grid, "bulk_density.foliage.live"),
+            )
+
+    def test_surface_only_roundtrip(
+        self, real_dispatch, test_domain, surface_grid, tmp_path
+    ):
+        export = create_quicfire_export(
+            test_domain,
+            surface_fuel_load=(surface_grid, "fuel_load.1hr"),
+            surface_fuel_depth=(surface_grid, "fuel_depth"),
+            surface_moisture=(surface_grid, "fuel_moisture.1hr"),
+            name="qf_surface_only",
+        )
+        try:
+            export.wait()
+            destination = export.to_file(tmp_path)
+            with zipfile.ZipFile(destination) as archive:
+                fire_grid = json.loads(archive.read("metadata.json"))["fire_grid"]
+                sizes = {
+                    name: archive.getinfo(name).file_size
+                    for name in (
+                        "treesrhof.dat",
+                        "treesmoist.dat",
+                        "treesfueldepth.dat",
+                    )
+                }
+        finally:
+            export.delete()
+
+        assert fire_grid["nz"] == 1
+        # One Fortran record of ny*nx float32: 4-byte markers around the data.
+        expected = 4 + fire_grid["ny"] * fire_grid["nx"] * 4 + 4
+        assert sizes == dict.fromkeys(sizes, expected)
+
     def test_bundle_roundtrip(
         self, real_dispatch, test_domain, completed_voxel_grid, surface_grid, tmp_path
     ):
