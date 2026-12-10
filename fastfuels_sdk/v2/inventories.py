@@ -4,9 +4,11 @@ fastfuels_sdk/v2/inventories.py
 
 # Core imports
 import json
+import shutil
+import tempfile
+import zipfile
 from collections.abc import Mapping
 from http import HTTPStatus
-from io import StringIO
 from pathlib import Path
 from typing import List, Optional
 
@@ -29,7 +31,6 @@ from fastfuels_sdk.v2.client_library.api.inventories import (
     delete_inventory,
     duplicate_inventory as duplicate_inventory_endpoint,
     get_inventory as get_inventory_endpoint,
-    get_inventory_data_csv,
     get_inventory_data_json,
     get_inventory_data_metadata,
     list_inventories as list_inventories_endpoint,
@@ -248,6 +249,37 @@ def _build_crown_geometry_source(crown_geometry_source):
         "ParametricCrownGeometrySource, or a CrownFeatureCrownGeometrySource, "
         f"got {crown_geometry_source!r}."
     )
+
+
+def _read_parquet_archive(archive: Path, workdir: Path) -> pd.DataFrame:
+    """Read every Parquet member of a zipped inventory export into one DataFrame.
+
+    Members are read in name order and concatenated. Each member is copied
+    to a fixed name in ``workdir`` first: that keeps archive member names
+    from choosing a path on disk, and lets pyarrow seek in a plain file
+    rather than backwards through a deflate stream.
+    """
+    frames = []
+    with zipfile.ZipFile(archive) as zf:
+        members = sorted(
+            (
+                info
+                for info in zf.infolist()
+                if not info.is_dir() and info.filename.endswith(".parquet")
+            ),
+            key=lambda info: info.filename,
+        )
+        if not members:
+            raise ValueError("The inventory export contains no Parquet file.")
+        for index, info in enumerate(members):
+            local = workdir / f"member_{index}.parquet"
+            with zf.open(info) as src, open(local, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            frames.append(pd.read_parquet(local))
+            local.unlink()
+    if len(frames) == 1:
+        return frames[0]
+    return pd.concat(frames, ignore_index=True)
 
 
 class Inventory(InventoryModel):
@@ -891,10 +923,10 @@ class Inventory(InventoryModel):
     def get_data_metadata(self) -> InventoryDataMetadata:
         """Get the partition layout of the inventory's tree records.
 
-        The tree records are served in fixed-size partitions. Use this to
-        discover how many partitions exist before retrieving them with
-        :meth:`get_data_partition` (or call :meth:`to_dataframe` to
-        retrieve everything at once).
+        The tree records are served in partitions whose row counts vary.
+        Use this to discover how many partitions exist and how many rows
+        each holds before retrieving them with :meth:`get_data_partition`
+        (or call :meth:`to_dataframe` to retrieve everything at once).
 
         Returns
         -------
@@ -1013,9 +1045,16 @@ class Inventory(InventoryModel):
     def to_dataframe(self, columns: Optional[List[str]] = None) -> pd.DataFrame:
         """Retrieve the inventory's tree records as a pandas DataFrame.
 
-        Retrieves every partition as CSV, parses it with :func:`pandas.read_csv`,
-        and concatenates the partitions into a single DataFrame with one row
-        per tree, preserving source order.
+        Creates a temporary Parquet export of the inventory (see
+        :meth:`export`), waits for it to complete, downloads it to a
+        temporary directory, and reads it with :func:`pandas.read_parquet`.
+        The export and the downloaded file are deleted before the method
+        returns, also when a step fails.
+
+        While the temporary export exists, it counts against your export
+        quotas (active exports, total exports, and export storage). Each
+        call also uses one weekly export dispatch. Deleting the export does
+        not refund the dispatch.
 
         Parameters
         ----------
@@ -1025,35 +1064,42 @@ class Inventory(InventoryModel):
         Returns
         -------
         pd.DataFrame
-            DataFrame with one row per tree. Empty if the inventory
-            contains no trees.
+            DataFrame with one row per tree, in source order. Empty, with
+            the requested columns, if the inventory contains no trees.
 
         Raises
         ------
         NotFoundException
             If the inventory no longer exists.
         UnprocessableEntityException
-            If the inventory is not in "completed" status.
+            If the inventory is not in "completed" status, or ``columns``
+            names a column that the inventory does not have.
+        QuotaExceededException
+            If creating the export would exceed one of your export quotas.
+        JobFailedError
+            If the export job finished with status "failed".
+        requests.HTTPError
+            If the download of the export file fails.
+        ValueError
+            If the downloaded export contains no Parquet file.
 
         Examples
         --------
         >>> inventory.wait()
         >>> trees = inventory.to_dataframe()
         """
-        metadata = self.get_data_metadata()
-        frames = []
-        for partition_index in range(metadata.num_partitions):
-            response = get_inventory_data_csv.sync_detailed(
-                self.domain_id,
-                self.id,
-                partition_index,
-                client=ensure_client(),
-                columns=",".join(columns) if columns is not None else UNSET,
-            )
-            frames.append(pd.read_csv(StringIO(expect(response))))
-        if not frames:
-            return pd.DataFrame(columns=columns or metadata.columns)
-        return pd.concat(frames, ignore_index=True)
+        # Reads through one Parquet export instead of the per-partition CSV
+        # endpoint: the CSV path made one request per partition, each
+        # converted to CSV on the API's CPU, and was the slowest stage of
+        # large partner runs.
+        export = self.export(format="parquet", columns=columns)
+        try:
+            export.wait()
+            with tempfile.TemporaryDirectory() as tmpdir:
+                archive = export.to_file(Path(tmpdir) / "inventory.zip")
+                return _read_parquet_archive(archive, Path(tmpdir))
+        finally:
+            export.delete()
 
     def to_json(self) -> str:
         """Serialize the complete Inventory object to a JSON string.
