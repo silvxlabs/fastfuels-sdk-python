@@ -41,6 +41,7 @@ from fastfuels_sdk.v2.client_library.models import (
     ApplyModificationsRequest,
     ApplyTreatmentsRequest,
     ChmInventoryCrownSegmentation,
+    ColumnType,
     CreateChmInventoryRequest,
     CreateCrownBaseHeightAllometryRequest,
     CreateGdamAllometryRequest,
@@ -1041,6 +1042,16 @@ class Inventory(InventoryModel):
         >>> trees = inventory.to_dataframe()
         """
         metadata = self.get_data_metadata()
+        # The API writes a whole-number float as "15", which read_csv would
+        # read as an integer; continuous columns are floats.
+        inventory_columns = (
+            [] if self.columns is UNSET or self.columns is None else self.columns
+        )
+        dtype = {
+            column.key: "float64"
+            for column in inventory_columns
+            if column.type_ == ColumnType.CONTINUOUS
+        }
         frames = []
         for partition_index in range(metadata.num_partitions):
             response = get_inventory_data_csv.sync_detailed(
@@ -1050,7 +1061,7 @@ class Inventory(InventoryModel):
                 client=ensure_client(),
                 columns=",".join(columns) if columns is not None else UNSET,
             )
-            frames.append(pd.read_csv(StringIO(expect(response))))
+            frames.append(pd.read_csv(StringIO(expect(response)), dtype=dtype))
         if not frames:
             return pd.DataFrame(columns=columns or metadata.columns)
         return pd.concat(frames, ignore_index=True)

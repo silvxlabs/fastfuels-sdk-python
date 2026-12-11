@@ -1311,14 +1311,32 @@ class TestExport:
 
 class TestInventoryData:
     @staticmethod
-    def _inventory():
+    def _inventory(columns=UNSET):
         return Inventory(
             id="inventory-id",
             domain_id="domain-id",
             type_=InventoryType.TREE,
             status=JobStatus.COMPLETED,
             source=InventorySource(),
+            columns=columns,
         )
+
+    @staticmethod
+    def _tree_columns():
+        """The columns of a tree inventory, as the API describes them."""
+        categorical = ["tree_id", "fia_species_code", "fia_status_code"]
+        continuous = [
+            "x",
+            "y",
+            "dbh",
+            "height",
+            "crown_ratio",
+            "crown_base_height",
+            "crown_radius",
+        ]
+        return [Column(key=k, type_=ColumnType.CATEGORICAL) for k in categorical] + [
+            Column(key=k, type_=ColumnType.CONTINUOUS) for k in continuous
+        ]
 
     def test_get_data_partition_passes_json_orientation(self, monkeypatch):
         captured = {}
@@ -1440,6 +1458,103 @@ class TestInventoryData:
         assert all(
             call[3] == {"client": client, "columns": "x,height"} for call in captured
         )
+
+    @staticmethod
+    def _patch_csv_partitions(monkeypatch, inventory, csv_partitions):
+        """Serve ``csv_partitions`` from the CSV endpoint, one per index."""
+        metadata = SimpleNamespace(num_partitions=len(csv_partitions), columns=[])
+
+        def fake_csv(domain_id, inventory_id, partition_index, **kwargs):
+            body = csv_partitions[partition_index]
+            return Response(
+                status_code=HTTPStatus.OK,
+                content=body.encode(),
+                headers={},
+                parsed=body,
+            )
+
+        monkeypatch.setattr(inventory, "get_data_metadata", lambda: metadata)
+        monkeypatch.setattr(
+            "fastfuels_sdk.v2.inventories.ensure_client", lambda: object()
+        )
+        monkeypatch.setattr(
+            "fastfuels_sdk.v2.inventories.get_inventory_data_csv.sync_detailed",
+            fake_csv,
+        )
+
+    def test_to_dataframe_whole_number_floats_are_float64(self, monkeypatch):
+        # The API writes 15.0 as 15, so every float column here reads as
+        # whole numbers in every partition.
+        inventory = self._inventory(columns=self._tree_columns())
+        header = (
+            '"tree_id","x","y","fia_species_code","fia_status_code","dbh",'
+            '"height","crown_ratio","crown_base_height","crown_radius"\n'
+        )
+        self._patch_csv_partitions(
+            monkeypatch,
+            inventory,
+            [
+                header + "1,10,20,122,1,30,15,1,5,2\n2,11,21,202,1,40,25,0,7,3\n",
+                header + "3,12,22,122,1,35,18,1,6,2\n",
+            ],
+        )
+
+        trees = inventory.to_dataframe()
+
+        for column in (
+            "x",
+            "y",
+            "dbh",
+            "height",
+            "crown_ratio",
+            "crown_base_height",
+            "crown_radius",
+        ):
+            assert trees[column].dtype == np.float64, column
+        assert trees["height"].tolist() == [15.0, 25.0, 18.0]
+
+    def test_to_dataframe_integer_columns_stay_integer(self, monkeypatch):
+        inventory = self._inventory(columns=self._tree_columns())
+        self._patch_csv_partitions(
+            monkeypatch,
+            inventory,
+            [
+                '"tree_id","fia_species_code","height"\n1,122,15\n2,202,25\n',
+                '"tree_id","fia_species_code","height"\n3,122,18\n',
+            ],
+        )
+
+        trees = inventory.to_dataframe(
+            columns=["tree_id", "fia_species_code", "height"]
+        )
+
+        assert trees["tree_id"].dtype == np.int64
+        assert trees["fia_species_code"].dtype == np.int64
+        assert trees["height"].dtype == np.float64
+
+    def test_to_dataframe_one_column_with_nulls(self, monkeypatch):
+        # A one-column body with nulls is written by pandas ("" for null).
+        inventory = self._inventory(columns=self._tree_columns())
+        self._patch_csv_partitions(
+            monkeypatch,
+            inventory,
+            ['height\n15.0\n""\n', '"height"\n18\n'],
+        )
+
+        trees = inventory.to_dataframe(columns=["height"])
+
+        assert trees["height"].dtype == np.float64
+        assert trees["height"].tolist()[0] == 15.0
+        assert np.isnan(trees["height"].tolist()[1])
+        assert trees["height"].tolist()[2] == 18.0
+
+    def test_to_dataframe_without_columns_leaves_types_to_read_csv(self, monkeypatch):
+        inventory = self._inventory()
+        self._patch_csv_partitions(monkeypatch, inventory, ['"height"\n15\n25\n'])
+
+        trees = inventory.to_dataframe(columns=["height"])
+
+        assert trees["height"].dtype == np.int64
 
     def test_get_data_metadata(self, completed_tree_inventory):
         metadata = completed_tree_inventory.get_data_metadata()
