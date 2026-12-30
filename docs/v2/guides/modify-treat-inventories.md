@@ -47,10 +47,20 @@ ff.modify_trees(
 
 `tree_attribute` takes an attribute (`"dbh"` in cm, `"height"` and
 `"crown_base_height"` in m, `"fia_species_code"`, or `"tree_id"`), a
-comparison (`"<"`, `"<="`, `">"`, `">="`, `"=="`, `"!="`), and a value; pass
-`unit=` to give the value in another unit. Pass several conditions to AND
-them. `modify_trees`'s modifier is
-`"replace"`, `"add"`, `"subtract"`, `"multiply"`, or `"divide"`.
+comparison (`"<"`, `"<="`, `">"`, `">="`, `"=="`, `"!="`), and a number; pass
+`unit=` to give the value in another unit. `"=="` and `"!="` also take a list
+of numbers, and are the only comparisons for `"fia_species_code"` and
+`"tree_id"`. Pass several conditions to AND them. `modify_trees`'s modifier is
+`"replace"`, `"add"`, `"subtract"`, `"multiply"`, or `"divide"`. For
+`"fia_species_code"`, use `"replace"` with a whole number; the other modifiers
+are rejected.
+
+The inventory must have every column a rule reads: those its conditions test
+and those it changes with `"add"`, `"subtract"`, `"multiply"`, or `"divide"`.
+Otherwise the request raises `UnprocessableEntityException`. To set a column
+the inventory does not have, use `"replace"`; the rules after it can read that
+column. A tree with no value in a column never matches a condition on it, even
+with `"!="`.
 
 ## Treatments
 
@@ -77,7 +87,11 @@ or — for basal area only — `"proportional"` (across all size classes).
 
 Basal area is in m²/ha and diameter in cm dbh by default; pass `unit=` to
 use another unit. The inventory must have every column a treatment reads.
-Basal-area and diameter treatments read `dbh`.
+Basal-area and diameter treatments read `dbh`, and every tree must have a value
+in it. If some trees have none,
+[impute the missing values](inventories.md#impute-missing-morphology-with-gdam)
+first, or pass `conditions=` to treat only an area. Trees in the area that have
+no `dbh` are kept.
 
 ## Thin to a crown spacing
 
@@ -108,7 +122,9 @@ treatment = ff.crown_spacing_treatment(
 
 The default treatment reads `dbh`, `height`, `crown_base_height`, and
 `fia_species_code`, which a
-[TreeMap inventory](inventories.md#from-treemap-to-trees) has.
+[TreeMap inventory](inventories.md#from-treemap-to-trees) has. Every tree must
+have a value in the columns its radius equations read, and every tree that the
+treatment can remove must have a value in the `rank_by` column.
 
 ### Thin a CHM inventory
 
@@ -129,8 +145,10 @@ inventory.wait()
 ```
 
 To thin a segmented CHM inventory you already hold, pass the same treatment
-to [`apply_treatments`](#apply-to-an-inventory-you-hold). Any other treatment
-on a CHM inventory raises `UnprocessableEntityException`.
+to [`apply_treatments`](#apply-to-an-inventory-you-hold). A treatment that
+reads a column the inventory does not have raises
+`UnprocessableEntityException`. At creation, this includes a column that
+`modifications=` sets in the same request.
 
 ## Apply at creation
 

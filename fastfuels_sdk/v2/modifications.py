@@ -159,18 +159,22 @@ def mask(
 def tree_attribute(attribute, operator, value, *, unit: Optional[str] = None):
     """Build a condition testing a per-tree attribute.
 
+    A tree with no value for the attribute never matches, even with ``"!="``.
+
     Parameters
     ----------
     attribute : str
         The tree attribute to test: "dbh" (cm), "height" (m),
-        "crown_base_height" (m), or "fia_species_code" (an
+        "crown_base_height" (m), "fia_species_code", or "tree_id" (an
         ``InventoryAttribute`` member is also accepted).
     operator : str
         A comparison: ``"<"``, ``"<="``, ``">"``, ``">="``, ``"=="``, ``"!="``
         (or the names ``"lt"``, ``"le"``, ``"gt"``, ``"ge"``, ``"eq"``,
         ``"ne"``; an ``Operator`` member is also accepted).
-    value : float, int, str, or list
-        The value to compare against.
+        "fia_species_code" and "tree_id" accept only ``"=="`` and ``"!="``.
+    value : float, int, or list
+        The number to compare against. ``"=="`` and ``"!="`` also accept a
+        list of numbers: ``"=="`` matches any of them, ``"!="`` none of them.
     unit : str, optional
         Unit of ``value`` if not the attribute's default.
 
@@ -252,10 +256,12 @@ def modify_trees(
         member is also accepted).
     modifier : str
         How to change it: "replace", "add", "subtract", "multiply", or
-        "divide" (a ``Modifier`` member is also accepted). To drop trees, use
+        "divide" (a ``Modifier`` member is also accepted).
+        "fia_species_code" accepts only "replace". To drop trees, use
         :func:`remove_trees` instead.
-    value : float, int, or str
-        The operand for ``modifier``.
+    value : float or int
+        The operand for ``modifier``. Must be a whole number for
+        "fia_species_code".
     *conditions
         One or more conditions from :func:`tree_attribute` / :func:`tree_within`
         (ANDed). At least one is required.
