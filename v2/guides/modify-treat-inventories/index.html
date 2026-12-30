@@ -1188,10 +1188,19 @@ attribute on them):</p>
 </span></code></pre></div>
 <p><code>tree_attribute</code> takes an attribute (<code>"dbh"</code> in cm, <code>"height"</code> and
 <code>"crown_base_height"</code> in m, <code>"fia_species_code"</code>, or <code>"tree_id"</code>), a
-comparison (<code>"&lt;"</code>, <code>"&lt;="</code>, <code>"&gt;"</code>, <code>"&gt;="</code>, <code>"=="</code>, <code>"!="</code>), and a value; pass
-<code>unit=</code> to give the value in another unit. Pass several conditions to AND
-them. <code>modify_trees</code>'s modifier is
-<code>"replace"</code>, <code>"add"</code>, <code>"subtract"</code>, <code>"multiply"</code>, or <code>"divide"</code>.</p>
+comparison (<code>"&lt;"</code>, <code>"&lt;="</code>, <code>"&gt;"</code>, <code>"&gt;="</code>, <code>"=="</code>, <code>"!="</code>), and a number; pass
+<code>unit=</code> to give the value in another unit. <code>"=="</code> and <code>"!="</code> also take a list
+of numbers, and are the only comparisons for <code>"fia_species_code"</code> and
+<code>"tree_id"</code>. Pass several conditions to AND them. <code>modify_trees</code>'s modifier is
+<code>"replace"</code>, <code>"add"</code>, <code>"subtract"</code>, <code>"multiply"</code>, or <code>"divide"</code>. For
+<code>"fia_species_code"</code>, use <code>"replace"</code> with a whole number; the other modifiers
+are rejected.</p>
+<p>The inventory must have every column a rule reads: those its conditions test
+and those it changes with <code>"add"</code>, <code>"subtract"</code>, <code>"multiply"</code>, or <code>"divide"</code>.
+Otherwise the request raises <code>UnprocessableEntityException</code>. To set a column
+the inventory does not have, use <code>"replace"</code>; the rules after it can read that
+column. A tree with no value in a column never matches a condition on it, even
+with <code>"!="</code>.</p>
 <h2 id="treatments">Treatments<a class="headerlink" href="#treatments" title="Permanent link">&para;</a></h2>
 <p>A treatment thins to a target. Build one with <code>ff.basal_area_treatment</code>
 (residual basal area), <code>ff.diameter_treatment</code> (diameter limit), or
@@ -1212,7 +1221,11 @@ hand-building the model:</p>
 or — for basal area only — <code>"proportional"</code> (across all size classes).</p>
 <p>Basal area is in m²/ha and diameter in cm dbh by default; pass <code>unit=</code> to
 use another unit. The inventory must have every column a treatment reads.
-Basal-area and diameter treatments read <code>dbh</code>.</p>
+Basal-area and diameter treatments read <code>dbh</code>, and every tree must have a value
+in it. If some trees have none,
+<a href="../inventories/#impute-missing-morphology-with-gdam">impute the missing values</a>
+first, or pass <code>conditions=</code> to treat only an area. Trees in the area that have
+no <code>dbh</code> are kept.</p>
 <h2 id="thin-to-a-crown-spacing">Thin to a crown spacing<a class="headerlink" href="#thin-to-a-crown-spacing" title="Permanent link">&para;</a></h2>
 <p>To thin a stand until every retained crown is at least a given distance from
 its neighbors, crown edge to crown edge, pass the gap in meters to
@@ -1235,7 +1248,9 @@ measured radius in meters from an inventory column, pass
 </span></code></pre></div>
 <p>The default treatment reads <code>dbh</code>, <code>height</code>, <code>crown_base_height</code>, and
 <code>fia_species_code</code>, which a
-<a href="../inventories/#from-treemap-to-trees">TreeMap inventory</a> has.</p>
+<a href="../inventories/#from-treemap-to-trees">TreeMap inventory</a> has. Every tree must
+have a value in the columns its radius equations read, and every tree that the
+treatment can remove must have a value in the <code>rank_by</code> column.</p>
 <h3 id="thin-a-chm-inventory">Thin a CHM inventory<a class="headerlink" href="#thin-a-chm-inventory" title="Permanent link">&para;</a></h3>
 <p>A <a href="../inventories/#create-an-inventory-from-a-canopy-height-model">CHM-derived inventory</a>
 has no <code>dbh</code>, so the only crown spacing treatment that applies to it ranks
@@ -1251,8 +1266,10 @@ trees by height and reads the <code>crown_radius</code> column that
 </span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">inventory</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
 </span></code></pre></div>
 <p>To thin a segmented CHM inventory you already hold, pass the same treatment
-to <a href="#apply-to-an-inventory-you-hold"><code>apply_treatments</code></a>. Any other treatment
-on a CHM inventory raises <code>UnprocessableEntityException</code>.</p>
+to <a href="#apply-to-an-inventory-you-hold"><code>apply_treatments</code></a>. A treatment that
+reads a column the inventory does not have raises
+<code>UnprocessableEntityException</code>. At creation, this includes a column that
+<code>modifications=</code> sets in the same request.</p>
 <h2 id="apply-at-creation">Apply at creation<a class="headerlink" href="#apply-at-creation" title="Permanent link">&para;</a></h2>
 <p><code>create_tree_inventory_from_pim_grid</code>, <code>create_tree_inventory_from_pim_chm_fusion</code>,
 and <code>create_tree_inventory_from_chm_grid</code> accept <code>modifications=</code> and
