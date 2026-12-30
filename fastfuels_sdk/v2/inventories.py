@@ -556,7 +556,10 @@ class Inventory(InventoryModel):
             Modification rules (``InventoryModification``). Each rule
             filters trees by conditions (ANDed together) and applies
             actions — remove, multiply, divide, add, subtract, or
-            replace — to the matching rows.
+            replace — to the matching rows. The inventory must have every
+            column a rule reads: those its conditions test and those it
+            changes with multiply, divide, add, or subtract. A replace action
+            can set a missing column, and the rules after it can read it.
 
         Returns
         -------
@@ -567,6 +570,9 @@ class Inventory(InventoryModel):
         ------
         NotFoundException
             If the inventory no longer exists.
+        UnprocessableEntityException
+            If a rule is not valid or reads a column the inventory does not
+            have.
         """
         self._require_completed("apply modifications to")
         request_body = ApplyModificationsRequest(modifications=list(modifications))
@@ -629,7 +635,11 @@ class Inventory(InventoryModel):
             inventory must have every column a treatment reads: basal-area and
             diameter treatments read ``dbh``; a crown-spacing treatment reads
             its ``rank_by`` column and its radius column or the columns of its
-            radius allometry.
+            radius allometry. A basal-area or diameter treatment needs a
+            ``dbh`` for every tree, unless it has ``conditions``: it then
+            keeps the trees that have none. A crown-spacing treatment needs a
+            value in the columns of its radius allometry for every tree, and
+            in its ``rank_by`` column for every tree it can remove.
 
         Returns
         -------
@@ -641,7 +651,8 @@ class Inventory(InventoryModel):
         NotFoundException
             If the inventory no longer exists.
         UnprocessableEntityException
-            If the inventory lacks a column a treatment reads.
+            If the inventory lacks a column a treatment reads, or some trees
+            have no value in a column that needs one for every tree.
 
         Examples
         --------
@@ -1194,7 +1205,9 @@ def create_tree_inventory_from_chm_grid(
         Tags for the inventory.
     modifications : list, optional
         Modification rules (``InventoryModification``) applied after stem
-        isolation.
+        isolation. Stem isolation produces no ``dbh``, ``crown_base_height``,
+        or ``fia_species_code``, so a rule can read one of them only if an
+        earlier rule sets it with a replace action.
     feature_masks : Feature, str, or list, optional
         Completed features (or their ids) in the inventory's domain; trees
         located within any of them are removed. A feature with no geometry
@@ -1228,7 +1241,8 @@ def create_tree_inventory_from_chm_grid(
         ``ChmInventoryCrownSegmentation`` nor a mapping.
     UnprocessableEntityException
         If ``crown_segmentation`` is given and the CHM cell size is coarser
-        than 2 m, or a treatment reads a column the inventory does not have.
+        than 2 m, or a modification or treatment reads a column the
+        inventory does not have.
 
     Examples
     --------
